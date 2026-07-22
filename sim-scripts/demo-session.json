@@ -1,0 +1,20 @@
+[
+  { "delayMs": 500, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "session_start" },
+  { "delayMs": 300, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_read", "filePath": "src/routes.ts", "model": "claude-fable-5" },
+  { "delayMs": 200, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_read", "filePath": "src/server.ts" },
+  { "delayMs": 200, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_read", "filePath": "package.json" },
+  { "delayMs": 3000, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "session_start" },
+  { "delayMs": 250, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "search", "model": "claude-fable-5" },
+  { "delayMs": 250, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "search" },
+  { "delayMs": 4000, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_edit", "filePath": "src/routes.ts" },
+  { "delayMs": 400, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_edit", "filePath": "src/routes.ts" },
+  { "delayMs": 400, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_write", "filePath": "src/handlers.ts" },
+  { "delayMs": 3000, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "web_fetch" },
+  { "delayMs": 2500, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "command_run", "command": "npm test" },
+  { "delayMs": 2000, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "error", "isError": true },
+  { "delayMs": 3000, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "file_edit", "filePath": "src/handlers.ts" },
+  { "delayMs": 500, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "command_run", "command": "npm test" },
+  { "delayMs": 4000, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "file_write", "filePath": "notes.md" },
+  { "delayMs": 3000, "agentId": "sim-juniper", "sessionId": "sim-a", "projectDir": "D:/Dev/juniper", "kind": "session_end" },
+  { "delayMs": 5000, "agentId": "sim-moss", "sessionId": "sim-b", "projectDir": "D:/Dev/moss", "kind": "session_end" }
+]

@@ -1,0 +1,207 @@
+import { useFrame } from '@react-three/fiber'
+import { useRef, type JSX } from 'react'
+import type { PointLight } from 'three'
+import { Color } from 'three'
+import type { AgentView } from '@shared/models'
+import { defaultTraces } from '@shared/models'
+import { useWorldStore } from '@renderer/state/worldStore'
+import { ROOM_SLOTS, ROOM_SIZE, WALL_T, DOOR_W } from './layout'
+import { Prop } from './kenney'
+import { LiveScreen } from './LiveScreen'
+import { BulletinBoard, JournalBook, WindowFrame } from './props'
+
+const HALF = ROOM_SIZE / 2
+const LOW_WALL_H = 0.62
+const BACK_WALL_H = 2.3
+const DOOR_SEG = (ROOM_SIZE - DOOR_W) / 2
+
+const PLANTS = ['plantSmall1', 'plantSmall2', 'plantSmall3']
+const RUGS = ['rugRounded', 'rugRound', 'rugRectangle']
+const LAMPS = ['lampRoundFloor', 'lampSquareFloor']
+
+function paleTint(hex: string): string {
+  const c = new Color(hex)
+  c.lerp(new Color('#f6ead2'), 0.62)
+  return `#${c.getHexString()}`
+}
+
+function hashOf(s: string): number {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  return h
+}
+
+/**
+ * One agent's room: floor, dollhouse walls, Kenney furniture, wall decor,
+ * and the resident character. Laid out in room-local space; the whole group
+ * rotates into its slot.
+ */
+export function Room({ agent }: { agent: AgentView }): JSX.Element {
+  const slot = ROOM_SLOTS[agent.roomSlot]
+  const light = useRef<PointLight>(null)
+  const traces =
+    useWorldStore((s) => s.traces[agent.id]) ?? defaultTraces(agent.id)
+  const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
+  const setOverlay = useWorldStore((s) => s.setOverlay)
+  const pinCount = useWorldStore((s) => s.pinCounts[agent.id] ?? 0)
+  const journalGlow = useWorldStore((s) => s.journalGlow[agent.id] ?? false)
+  const wallColor = paleTint(agent.color)
+  const active = agent.activeSessions > 0
+  const h = hashOf(agent.id)
+  const rug = RUGS[h % RUGS.length]
+  // >>> keeps the shift unsigned — h >> 3 goes negative for large hashes
+  const lamp = LAMPS[(h >>> 3) % LAMPS.length]
+
+  useFrame((_, dt) => {
+    if (!light.current) return
+    const target = active ? 15 : 3
+    light.current.intensity += (target - light.current.intensity) * Math.min(dt * 2.5, 1)
+  })
+
+  return (
+    <group position={slot.position} rotation={[0, slot.rotationY, 0]}>
+      {/* floor */}
+      <mesh
+        position={[0, -0.05, 0]}
+        receiveShadow
+        onClick={(e) => {
+          e.stopPropagation()
+          setFocusSlot(agent.roomSlot)
+        }}
+      >
+        <boxGeometry args={[ROOM_SIZE, 0.1, ROOM_SIZE]} />
+        <meshStandardMaterial color="#c9a276" />
+      </mesh>
+
+      {/* back wall (north): tall, holds window + board */}
+      <mesh position={[0, BACK_WALL_H / 2, -HALF + WALL_T / 2]} castShadow receiveShadow>
+        <boxGeometry args={[ROOM_SIZE, BACK_WALL_H, WALL_T]} />
+        <meshStandardMaterial color={wallColor} />
+      </mesh>
+      {/* side walls: waist high */}
+      {[HALF - WALL_T / 2, -(HALF - WALL_T / 2)].map((x, i) => (
+        <mesh key={i} position={[x, LOW_WALL_H / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[WALL_T, LOW_WALL_H, ROOM_SIZE]} />
+          <meshStandardMaterial color={wallColor} />
+        </mesh>
+      ))}
+      {/* door wall (south): waist high with a gap */}
+      {[-(DOOR_W / 2 + DOOR_SEG / 2), DOOR_W / 2 + DOOR_SEG / 2].map((x, i) => (
+        <mesh key={i} position={[x, LOW_WALL_H / 2, HALF - WALL_T / 2]} castShadow receiveShadow>
+          <boxGeometry args={[DOOR_SEG, LOW_WALL_H, WALL_T]} />
+          <meshStandardMaterial color={wallColor} />
+        </mesh>
+      ))}
+
+      {/* --- desk corner (north): desk, screen, keyboard, chair ---
+          Kenney kit is ~half real-world scale; clusters are scaled x2 with
+          children positioned in the kit's native units. */}
+      <group position={[0.9, 0, -2.45]} scale={2}>
+        <Prop name="desk" />
+        <Prop name="computerScreen" position={[0, 0.385, -0.06]} />
+        {/* the monitor is ON: live feed of this agent's real work */}
+        <LiveScreen
+          agentId={agent.id}
+          width={0.3}
+          height={0.19}
+          position={[0, 0.545, 0.0]}
+        />
+        <Prop name="computerKeyboard" position={[0, 0.385, 0.08]} />
+        {traces.clutterTier >= 2 && (
+          <Prop name="laptop" position={[-0.26, 0.385, 0.04]} rotation={[0, 0.5, 0]} />
+        )}
+      </group>
+      {traces.clutterTier >= 1 && (
+        <mesh position={[1.62, 0.83, -2.35]} castShadow>
+          <cylinderGeometry args={[0.05, 0.045, 0.1, 8]} />
+          <meshStandardMaterial color="#c96f6f" flatShading />
+        </mesh>
+      )}
+      <Prop name="chairDesk" position={[0.9, 0, -1.7]} rotation={[0, Math.PI, 0]} scale={2} />
+
+      {/* wall decor */}
+      <group
+        position={[-1.2, 1.35, -2.86]}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOverlay({ type: 'board', agentId: agent.id })
+        }}
+      >
+        <BulletinBoard pinCount={pinCount} />
+      </group>
+      <group position={[2.1, 1.45, -2.88]}>
+        <WindowFrame />
+      </group>
+
+      {/* bookcase (west wall) — piles of books appear as files are read */}
+      <group position={[-2.65, 0, -0.9]} rotation={[0, Math.PI / 2, 0]} scale={2}>
+        <Prop name="bookcaseOpen" />
+        {Array.from({ length: Math.min(traces.booksTier * 2, 6) }).map((_, i) => (
+          <Prop
+            key={i}
+            name="books"
+            position={[-0.09 + (i % 2) * 0.18, 0.03 + Math.floor(i / 2) * 0.28, 0.02]}
+            rotation={[0, ((i * 53) % 7) * 0.08, 0]}
+            scale={0.8}
+          />
+        ))}
+      </group>
+
+      {/* vintage terminal corner (south-west) — amber CRT, also live */}
+      <group position={[-2.55, 0, 1.75]} rotation={[0, Math.PI / 2, 0]} scale={2}>
+        <Prop name="tableCoffee" />
+        <Prop name="televisionVintage" position={[0, 0.23, 0]} />
+        <LiveScreen
+          agentId={agent.id}
+          variant="crt"
+          width={0.26}
+          height={0.17}
+          position={[0, 0.37, 0.137]}
+        />
+      </group>
+
+      {/* bed + nightstand + journal (east wall); cover in the agent's color */}
+      <group position={[2.35, 0, 1.35]} scale={2}>
+        <Prop name="bedSingle" tint={{ node: 'cover', color: agent.color, amount: 0.7 }} />
+        <Prop name="pillow" position={[0, 0.31, -0.44]} />
+      </group>
+      <group
+        position={[2.6, 0, -0.2]}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOverlay({ type: 'journal', agentId: agent.id })
+        }}
+      >
+        <Prop name="cabinetBedDrawerTable" scale={2} />
+        <group position={[0, 0.55, 0]}>
+          <JournalBook glow={journalGlow} />
+        </group>
+        {traces.clutterTier >= 3 && <Prop name="radio" position={[0, 0.55, -0.14]} scale={1.4} />}
+      </group>
+
+      {/* plant grows with days active */}
+      {traces.plantTier > 0 && (
+        <Prop name={PLANTS[Math.min(traces.plantTier, 3) - 1]} position={[2.62, 0, -2.5]} scale={2.5} />
+      )}
+      <Prop name={lamp} position={[-2.55, 0, -2.5]} scale={2} />
+
+      {/* rug, tinted toward the agent's color */}
+      <Prop
+        name={rug}
+        position={[0.2, 0.005, 0.3]}
+        scale={2}
+        tint={{ node: '*', color: agent.color, amount: 0.3 }}
+      />
+
+      {/* warm "someone's home" light */}
+      <pointLight
+        ref={light}
+        position={[0, 2.1, -0.4]}
+        color="#ffc98f"
+        intensity={3}
+        distance={7.5}
+        decay={1.6}
+      />
+    </group>
+  )
+}

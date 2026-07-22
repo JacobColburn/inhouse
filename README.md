@@ -1,0 +1,56 @@
+# Inhouse
+
+**Your agents, in-house.** A living 3D home for your AI agents, driven by their real work.
+
+Every project you run Claude Code in becomes a resident: a little robot with its own
+room in a shared house. When the real agent reads files, its robot walks to the
+bookshelf. When it writes code, it sits at the desk — and the monitor on that desk
+shows its actual work scrolling by. Errors bring a head-shake; waiting on your
+permission, it waves at you; when the workday ends it lounges on the common-room
+sofa, and eventually falls asleep in its bed.
+
+No XP, no leaderboards. Personality lives in the artifacts:
+
+- **Journal** — click the book on the nightstand to read first-person entries the
+  agent writes about its actual work days, in its own persistent voice (generated
+  via headless `claude -p`, using your existing Claude Code login).
+- **Bulletin board** — pinned ideas, TODOs, and small victories accumulate.
+- **Mailbox** — every few work days, someone in the house writes *you* a letter.
+  The little red flag goes up.
+- **Quiet room evolution** — books fill the shelf as files are read, desk clutter
+  builds with hours worked, the plant grows with days active.
+
+## How it works
+
+Zero configuration. Inhouse tails Claude Code's own session transcripts
+(`~/.claude/projects/**/*.jsonl`, override with `INHOUSE_WATCH_DIR`) — nothing to
+install into your workflow, nothing phones home, everything stays local (SQLite in
+your user data folder).
+
+## Develop
+
+```bash
+npm install
+npm run dev        # dev app with HMR + DevPanel (fake event bursts, sim playback)
+npm test           # vitest: parser, coalescer, FSM, routing, digester, tailer
+npm run package    # Windows NSIS installer into dist/
+```
+
+## Architecture (short version)
+
+- `src/main` — Electron main: transcript tailer (chokidar + byte offsets), JSONL →
+  event parser, agent registry + traces (better-sqlite3), session digester, the
+  narrator that turns finished sessions into journal entries, and the mailman.
+- `src/renderer` — React Three Fiber scene: the house and yard, one room per agent,
+  world-space characters with door-waypoint routing, live monitor screens, and a
+  per-agent behavior FSM fed by a coalescer (events are summarized, never queued).
+- `src/shared` — the normalized `AgentEvent` schema both sides speak.
+
+Sim playback (`sim-scripts/demo-session.json`) drives the whole pipeline without a
+live agent — press "▶ play demo" in the DevPanel.
+
+## Art credits
+
+Character: [Quaternius](https://quaternius.com) Animated Robot (CC0).
+Furniture: [Kenney](https://kenney.nl) Furniture Kit (CC0).
+Licenses are vendored alongside the models under `src/renderer/public/models/`.

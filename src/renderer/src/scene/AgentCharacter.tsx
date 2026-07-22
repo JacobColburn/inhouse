@@ -1,0 +1,218 @@
+import { useFrame } from '@react-three/fiber'
+import { Html, useAnimations, useGLTF } from '@react-three/drei'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import {
+  Box3,
+  Color,
+  LoopOnce,
+  Mesh,
+  SkinnedMesh,
+  Vector3,
+  type Group,
+  type MeshStandardMaterial
+} from 'three'
+import { SkeletonUtils } from 'three-stdlib'
+import type { AgentView } from '@shared/models'
+import { getBrain } from '@renderer/behavior/brains'
+import { stepBrain, type Brain } from '@renderer/behavior/agentFsm'
+import { bucketFor } from '@renderer/behavior/coalescer'
+import { anchorsForSlot, route, sleepPoseForSlot } from './layout'
+
+/**
+ * The resident character: the Quaternius animated robot (CC0), skeleton-
+ * animated and tinted per agent. One adorable robot, many colors — every
+ * agent recognizable at a glance.
+ */
+
+const ROBOT_URL = 'models/characters/robot.glb'
+const CHAR_HEIGHT = 1.45
+const CLIP = (name: string): string => `RobotArmature|Robot_${name}`
+
+/** Clips that play once and hold their final pose. */
+const CLAMPED = new Set([CLIP('Death'), CLIP('Sitting'), CLIP('Standing')])
+
+/** Which animation clip a brain state wants. */
+function clipFor(brain: Brain): string {
+  if (brain.phase === 'sleeping') return CLIP('Death') // flat on the mattress = deep sleep
+  if (brain.phase === 'walking') return CLIP('Walking')
+  if (brain.phase === 'waking') return CLIP('Standing')
+  switch (brain.performance) {
+    case 'type':
+    case 'hack':
+    case 'tinker':
+    case 'lounge':
+      return CLIP('Sitting')
+    case 'frustrated':
+      return CLIP('No')
+    case 'wait':
+      return CLIP('Wave') // waving for your attention
+    case 'read':
+    case 'rummage':
+    case 'gaze':
+    case 'putter':
+    default:
+      // a very happy robot sometimes just dances
+      return brain.mood > 0.5 ? CLIP('Dance') : CLIP('Idle')
+  }
+}
+
+/** Seated performances: how high the seat is and how far back to scoot. */
+const SEATED: Record<string, { y: number; back: number }> = {
+  type: { y: 0.34, back: 0.32 },
+  hack: { y: 0.34, back: 0.32 },
+  tinker: { y: 0.34, back: 0.32 },
+  lounge: { y: 0.44, back: 0.55 }
+}
+
+export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
+  const root = useRef<Group>(null)
+  const inner = useRef<Group>(null)
+  const book = useRef<Mesh>(null)
+  const [bubble, setBubble] = useState<string | null>(null)
+
+  const { scene, animations } = useGLTF(ROBOT_URL)
+
+  const model = useMemo(() => {
+    // SkeletonUtils.clone is required for skinned meshes
+    const clone = SkeletonUtils.clone(scene)
+    clone.traverse((o) => {
+      if (o instanceof Mesh || o instanceof SkinnedMesh) {
+        o.castShadow = true
+        o.receiveShadow = true
+        // tint the robot's accent panels to the agent's color
+        const mats = Array.isArray(o.material) ? o.material : [o.material]
+        o.material = (() => {
+          const cloned = mats.map((m) => {
+            const mat = m as MeshStandardMaterial
+            if (mat.name !== 'Main') return mat
+            const tinted = mat.clone()
+            tinted.color = new Color(agent.color)
+            return tinted
+          })
+          return Array.isArray(o.material) ? cloned : cloned[0]
+        })()
+      }
+    })
+    // normalize to a consistent height, feet on y=0
+    const box = new Box3().setFromObject(clone)
+    const size = new Vector3()
+    box.getSize(size)
+    const s = size.y > 0 ? CHAR_HEIGHT / size.y : 1
+    clone.scale.setScalar(s)
+    clone.position.y = -box.min.y * s
+    return clone
+  }, [scene, agent.color])
+
+  const { actions, mixer } = useAnimations(animations, root)
+  const currentClip = useRef('')
+
+  useEffect(() => {
+    const sleep = actions[CLIP('Death')]
+    if (sleep) {
+      sleep.setLoop(LoopOnce, 1)
+      sleep.clampWhenFinished = true
+      sleep.reset().play()
+      // start already lying down, not mid-fall
+      sleep.time = sleep.getClip().duration
+      currentClip.current = CLIP('Death')
+    }
+  }, [actions])
+
+  const anchors = useMemo(() => anchorsForSlot(agent.roomSlot), [agent.roomSlot])
+  const sleepPose = useMemo(() => sleepPoseForSlot(agent.roomSlot), [agent.roomSlot])
+
+  useFrame((_, dt) => {
+    const brain = getBrain(agent.id, agent.roomSlot)
+    const now = performance.now()
+    stepBrain(brain, {
+      now,
+      dt: Math.min(dt, 0.1),
+      bucket: bucketFor(agent.id),
+      anchors,
+      route,
+      sessionActive: agent.activeSessions > 0
+    })
+
+    const g = root.current
+    const inn = inner.current
+    if (!g || !inn) return
+
+    const sleeping = brain.phase === 'sleeping'
+    const seat = brain.phase === 'performing' ? SEATED[brain.performance ?? ''] : undefined
+
+    // --- placement ---
+    if (sleeping) {
+      g.position.set(sleepPose.x, sleepPose.y, sleepPose.z)
+      g.rotation.y = sleepPose.yaw
+    } else if (seat) {
+      const dx = Math.sin(brain.facing) * -seat.back
+      const dz = Math.cos(brain.facing) * -seat.back
+      g.position.set(brain.pos.x + dx, seat.y, brain.pos.z + dz)
+      g.rotation.y = brain.facing
+    } else {
+      g.position.set(brain.pos.x, 0, brain.pos.z)
+      g.rotation.y = brain.facing
+    }
+    inn.rotation.x = 0
+
+    // --- animation ---
+    const clip = clipFor(brain)
+    if (clip !== currentClip.current && actions[clip]) {
+      actions[currentClip.current]?.fadeOut(0.22)
+      const next = actions[clip]!
+      next.reset()
+      if (CLAMPED.has(clip)) {
+        next.setLoop(LoopOnce, 1)
+        next.clampWhenFinished = true
+      }
+      next.fadeIn(0.22).play()
+      currentClip.current = clip
+    }
+    // mood shows in pace: grumpy robots drag, happy robots bounce
+    mixer.timeScale = 1 + brain.mood * 0.15
+
+    if (book.current) book.current.visible = brain.performance === 'read'
+
+    const text = brain.bubble ?? null
+    if (text !== bubble) setBubble(text)
+  })
+
+  return (
+    <group ref={root}>
+      <group ref={inner}>
+        <primitive object={model} />
+        {/* little book for reading, held in front */}
+        <mesh ref={book} position={[0, 0.8, 0.32]} rotation={[0.5, 0, 0]} visible={false} castShadow>
+          <boxGeometry args={[0.3, 0.045, 0.22]} />
+          <meshStandardMaterial color="#8a4f3d" flatShading />
+        </mesh>
+        {/* soft color ring so you can tell whose room a guest is in at a glance */}
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.26, 0.34, 24]} />
+          <meshBasicMaterial color={agent.color} transparent opacity={0.55} />
+        </mesh>
+      </group>
+      {bubble && (
+        <Html position={[0, 1.9, 0]} center distanceFactor={9} zIndexRange={[10, 0]}>
+          <div
+            style={{
+              background: 'rgba(20, 16, 32, 0.88)',
+              color: '#f2ead8',
+              padding: '4px 10px',
+              borderRadius: 10,
+              fontSize: 13,
+              fontFamily: 'ui-monospace, monospace',
+              whiteSpace: 'nowrap',
+              pointerEvents: 'none',
+              border: '1px solid rgba(255,255,255,0.14)'
+            }}
+          >
+            {bubble}
+          </div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+useGLTF.preload(ROBOT_URL)
