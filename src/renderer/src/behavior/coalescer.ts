@@ -20,6 +20,7 @@ export interface ActivitySummary {
 
 /** Relative importance when choosing the dominant activity of a window. */
 const WEIGHTS: Partial<Record<EventKind, number>> = {
+  gift: 6, // a gift interrupts everything, as it should
   file_write: 3,
   file_edit: 3,
   command_run: 2,

@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { allBrains } from '@renderer/behavior/brains'
 import { expressionFor, type Expression } from '@renderer/behavior/mood'
+import { GIFT_CATALOG } from '@shared/keepsakes'
 
 const EXPR_GLYPH: Record<Expression, string> = {
   happy: '^‿^',
@@ -48,7 +49,10 @@ export function Hud(): JSX.Element {
   const feed = useWorldStore((s) => s.feed)
   const focusSlot = useWorldStore((s) => s.focusSlot)
   const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
+  const keepsakes = useWorldStore((s) => s.keepsakes)
   const brainInfo = useBrainInfo()
+  const [giftingFor, setGiftingFor] = useState<string | null>(null)
+  const canGift = typeof window.termispoof?.giveGift === 'function'
 
   const residents = Object.values(agents).sort((a, b) => a.roomSlot - b.roomSlot)
   const recent = feed.slice(-6)
@@ -120,7 +124,52 @@ export function Hud(): JSX.Element {
               <div style={{ fontSize: 11, color: '#9a92ab', marginTop: 3 }}>
                 {statusText(info?.phase, a.activeSessions)}
                 {a.model ? ` · ${a.model.replace(/^claude-/, '')}` : ''}
+                {canGift && (
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setGiftingFor(giftingFor === a.id ? null : a.id)
+                    }}
+                    title="Give a gift"
+                    style={{ float: 'right', cursor: 'pointer', opacity: 0.8 }}
+                  >
+                    🎁
+                  </span>
+                )}
               </div>
+              {giftingFor === a.id && (
+                <div
+                  style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {GIFT_CATALOG.map((g) => {
+                    const owned = (keepsakes[a.id] ?? []).some(
+                      (k) => k.kind === `gift:${g.item}`
+                    )
+                    return (
+                      <button
+                        key={g.item}
+                        disabled={owned}
+                        onClick={() => {
+                          void window.termispoof?.giveGift?.(a.id, g.item)
+                          setGiftingFor(null)
+                        }}
+                        style={{
+                          background: 'rgba(255,255,255,0.08)',
+                          color: owned ? '#6a6480' : '#ece6d9',
+                          border: '1px solid rgba(255,255,255,0.16)',
+                          borderRadius: 6,
+                          padding: '2px 8px',
+                          fontSize: 11,
+                          cursor: owned ? 'default' : 'pointer'
+                        }}
+                      >
+                        {g.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )
         })}

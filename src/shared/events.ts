@@ -11,6 +11,7 @@ export const EventKindSchema = z.enum([
   'web_fetch',
   'error',
   'permission_wait',
+  'gift',
   'tool_other',
   'assistant_text',
   'thinking'

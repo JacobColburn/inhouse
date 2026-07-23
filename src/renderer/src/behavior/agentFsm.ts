@@ -46,6 +46,7 @@ export type Performance =
   | 'wait'
   | 'putter'
   | 'lounge'
+  | 'celebrate'
   | 'sleep'
   | 'wake'
 
@@ -102,6 +103,7 @@ const ACTIVITY_ANCHOR: Partial<Record<EventKind, { anchor: AnchorName; perf: Per
   command_run: { anchor: 'terminal', perf: 'hack' },
   search: { anchor: 'board', perf: 'rummage' },
   web_fetch: { anchor: 'window', perf: 'gaze' },
+  gift: { anchor: 'center', perf: 'celebrate' },
   tool_other: { anchor: 'desk', perf: 'tinker' }
 }
 
@@ -116,6 +118,7 @@ const PERF_DURATION: Record<Performance, number> = {
   wait: 2000,
   putter: 3200,
   lounge: 12000,
+  celebrate: 5200,
   sleep: Infinity,
   wake: 1400
 }
@@ -195,7 +198,7 @@ function actOnSummary(brain: Brain, s: ActivitySummary, ctx: StepContext): boole
   if (s.dominant) {
     const map = ACTIVITY_ANCHOR[s.dominant]
     if (map) {
-      setBubble(brain, bubbleForSummary(s), ctx.now)
+      setBubble(brain, s.dominant === 'gift' ? '🎁' : bubbleForSummary(s), ctx.now)
       if (brain.currentAnchor === map.anchor && brain.phase === 'performing' && brain.performance === map.perf) {
         // Same prop, same activity: extend the performance instead of re-walking.
         brain.performUntil = ctx.now + PERF_DURATION[map.perf]

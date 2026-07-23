@@ -7,6 +7,7 @@ import { defaultTraces } from '@shared/models'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { ROOM_SLOTS, ROOM_SIZE, WALL_T, DOOR_W } from './layout'
 import { Prop } from './kenney'
+import { Keepsakes } from './Keepsakes'
 import { LiveScreen } from './LiveScreen'
 import { BulletinBoard, JournalBook, WindowFrame } from './props'
 
@@ -192,6 +193,9 @@ export function Room({ agent }: { agent: AgentView }): JSX.Element {
         scale={2}
         tint={{ node: '*', color: agent.color, amount: 0.3 }}
       />
+
+      {/* keepsakes: the room remembers */}
+      <Keepsakes agentId={agent.id} />
 
       {/* warm "someone's home" light */}
       <pointLight

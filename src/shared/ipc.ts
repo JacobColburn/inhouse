@@ -27,5 +27,11 @@ export const IPC = {
   /** renderer -> main (invoke): mark all mail read */
   markMailRead: 'termispoof:mark-mail-read',
   /** renderer -> main (invoke, dev): force a letter delivery now */
-  deliverMailNow: 'termispoof:deliver-mail-now'
+  deliverMailNow: 'termispoof:deliver-mail-now',
+  /** main -> renderer: a keepsake appeared in a room (Keepsake) */
+  keepsakeAdded: 'termispoof:keepsake-added',
+  /** renderer -> main (invoke): Keepsake[] for an agent */
+  getKeepsakes: 'termispoof:get-keepsakes',
+  /** renderer -> main (invoke): give an agent a gift item */
+  giveGift: 'termispoof:give-gift'
 } as const

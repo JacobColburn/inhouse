@@ -62,6 +62,17 @@ const MIGRATIONS: string[] = [
     body TEXT NOT NULL,
     read INTEGER NOT NULL DEFAULT 0
   );
+  `,
+  `
+  CREATE TABLE keepsakes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id TEXT NOT NULL REFERENCES agents(id),
+    kind TEXT NOT NULL,
+    ts INTEGER NOT NULL,
+    note TEXT NOT NULL,
+    mentioned INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (agent_id, kind)
+  );
   `
 ]
 

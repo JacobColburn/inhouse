@@ -88,7 +88,8 @@ function narrationPrompt(
   name: string,
   persona: Persona,
   digest: SessionDigest,
-  previous: { title: string; body: string }[]
+  previous: { title: string; body: string }[],
+  householdNotes: string[]
 ): string {
   const minutes = Math.max(1, Math.round((digest.endedAt - digest.startedAt) / 60_000))
   return [
@@ -111,6 +112,9 @@ function narrationPrompt(
     ),
     previous.length
       ? `Your recent entries, for continuity of voice (do not repeat them): ${JSON.stringify(previous)}`
+      : '',
+    householdNotes.length
+      ? `Also worth a mention — new things in your room since last time: ${JSON.stringify(householdNotes)}`
       : '',
     `Write a first-person journal entry: a short title and a body of at most 110 words. Warm, specific, in your voice — mention real files or commands from the facts. Optionally add up to 2 board pins (kind: idea | todo | proud).`,
     `Respond with ONLY this JSON, no other text:`,
@@ -142,6 +146,8 @@ export class Narrator {
       setPersona: (agentId: string, persona: Persona) => void
       onJournal: (entry: JournalEntry) => void
       onPin: (pin: BoardPin) => void
+      /** Fresh room happenings (keepsakes, gifts) to weave into the entry. */
+      getHouseholdNotes?: (agentId: string) => string[]
     }
   ) {}
 
@@ -180,8 +186,9 @@ export class Narrator {
         )
         .all(digest.agentId) as { title: string; body: string }[]
 
+      const notes = this.deps.getHouseholdNotes?.(digest.agentId) ?? []
       const raw = await runClaude(
-        narrationPrompt(info.name, info.persona, digest, prevRows)
+        narrationPrompt(info.name, info.persona, digest, prevRows, notes)
       )
       if (!raw) return false
       const narration = extractNarration(raw)

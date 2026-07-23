@@ -11,6 +11,7 @@ import { TracesEngine } from './store/tracesEngine'
 import { SessionDigester } from './persona/digester'
 import { Narrator, DEFAULT_PERSONA } from './persona/narrator'
 import { Mailman } from './persona/mailman'
+import { KeepsakeEngine } from './store/keepsakeEngine'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -21,9 +22,13 @@ function send(channel: string, payload: unknown): void {
 }
 
 const registry = new AgentRegistry((agent) => send(IPC.agentUpserted, agent))
-const traces = new TracesEngine((t) => send(IPC.tracesUpdated, t))
+const traces = new TracesEngine((t) => {
+  send(IPC.tracesUpdated, t)
+  keepsakes.evaluate(t.agentId, t)
+})
 const digester = new SessionDigester()
 const mailman = new Mailman((letter) => send(IPC.mailAdded, letter))
+const keepsakes = new KeepsakeEngine((k) => send(IPC.keepsakeAdded, k))
 const narrator = new Narrator({
   getPersona: (agentId) => {
     const agent = registry.get(agentId)
@@ -34,8 +39,11 @@ const narrator = new Narrator({
   onJournal: (entry) => {
     send(IPC.journalAdded, entry)
     void mailman.maybeDeliver()
+    const t = traces.read(entry.agentId)
+    if (t) keepsakes.evaluate(entry.agentId, t)
   },
-  onPin: (pin) => send(IPC.pinAdded, pin)
+  onPin: (pin) => send(IPC.pinAdded, pin),
+  getHouseholdNotes: (agentId) => keepsakes.takeUnmentioned(agentId)
 })
 
 /** Sessions idle this long get narrated into the journal. */
@@ -156,6 +164,25 @@ app.whenReady().then(() => {
 
   ipcMain.handle(IPC.deliverMailNow, async () => {
     return { ok: await mailman.deliver(true) }
+  })
+
+  ipcMain.handle(IPC.getKeepsakes, (_e, agentId: string) => keepsakes.list(agentId))
+
+  ipcMain.handle(IPC.giveGift, (_e, agentId: string, item: string) => {
+    const created = keepsakes.gift(agentId, item)
+    if (!created) return { ok: false, reason: 'already-owned' }
+    // the recipient notices right away
+    const agent = registry.get(agentId)
+    send(IPC.agentEvent, {
+      id: `gift-${created.id}`,
+      ts: Date.now(),
+      source: 'sim',
+      agentId,
+      sessionId: 'gift',
+      projectDir: agent?.projectDir ?? '',
+      kind: 'gift'
+    })
+    return { ok: true }
   })
 
   createWindow()

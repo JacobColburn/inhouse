@@ -11,7 +11,8 @@ const MOOD_IMPULSE: Partial<Record<EventKind, number>> = {
   file_write: 0.05,
   file_edit: 0.05,
   session_start: 0.1,
-  session_end: 0.05
+  session_end: 0.05,
+  gift: 0.6
 }
 
 export function moodImpulse(kind: EventKind): number {

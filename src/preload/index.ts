@@ -9,6 +9,7 @@ import type {
   RoomTraces,
   WorldSnapshot
 } from '@shared/models'
+import type { Keepsake } from '@shared/keepsakes'
 
 function on<T>(channel: string): (cb: (payload: T) => void) => () => void {
   return (cb) => {
@@ -27,6 +28,7 @@ const api = {
   onJournalAdded: on<JournalEntry>(IPC.journalAdded),
   onPinAdded: on<BoardPin>(IPC.pinAdded),
   onMailAdded: on<Letter>(IPC.mailAdded),
+  onKeepsakeAdded: on<Keepsake>(IPC.keepsakeAdded),
 
   getSnapshot(): Promise<WorldSnapshot> {
     return ipcRenderer.invoke(IPC.getSnapshot)
@@ -54,6 +56,12 @@ const api = {
   },
   deliverMailNow(): Promise<{ ok: boolean }> {
     return ipcRenderer.invoke(IPC.deliverMailNow)
+  },
+  getKeepsakes(agentId: string): Promise<Keepsake[]> {
+    return ipcRenderer.invoke(IPC.getKeepsakes, agentId)
+  },
+  giveGift(agentId: string, item: string): Promise<{ ok: boolean; reason?: string }> {
+    return ipcRenderer.invoke(IPC.giveGift, agentId, item)
   }
 }
 

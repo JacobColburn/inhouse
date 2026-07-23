@@ -44,6 +44,8 @@ function clipFor(brain: Brain): string {
       return CLIP('Sitting')
     case 'frustrated':
       return CLIP('No')
+    case 'celebrate':
+      return CLIP('Dance')
     case 'wait':
       return CLIP('Wave') // waving for your attention
     case 'read':

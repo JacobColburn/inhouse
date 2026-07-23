@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { AgentView, RoomTraces } from '@shared/models'
+import type { Keepsake } from '@shared/keepsakes'
 import { MAX_RESIDENTS } from '@renderer/scene/layout'
 
 export interface FeedItem {
@@ -32,6 +33,8 @@ interface WorldState {
   journalGlow: Record<string, boolean>
   /** unread letters in the mailbox (flag up when > 0) */
   mailUnread: number
+  /** keepsakes per agent, rendered on each room's picture rail */
+  keepsakes: Record<string, Keepsake[]>
   overlay: OverlayState | null
   upsertAgent: (agent: AgentView) => void
   patchAgent: (id: string, patch: Partial<AgentView>) => void
@@ -42,6 +45,8 @@ interface WorldState {
   noteJournalAdded: (agentId: string) => void
   notePinAdded: (agentId: string) => void
   setMailUnread: (n: number) => void
+  setKeepsakes: (agentId: string, list: Keepsake[]) => void
+  addKeepsake: (k: Keepsake) => void
   setOverlay: (overlay: OverlayState | null) => void
 }
 
@@ -56,6 +61,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   journalCounts: {},
   journalGlow: {},
   mailUnread: 0,
+  keepsakes: {},
   overlay: null,
 
   upsertAgent: (agent) =>
@@ -101,6 +107,17 @@ export const useWorldStore = create<WorldState>((set) => ({
     })),
 
   setMailUnread: (n) => set({ mailUnread: n }),
+
+  setKeepsakes: (agentId, list) =>
+    set((s) => ({ keepsakes: { ...s.keepsakes, [agentId]: list } })),
+
+  addKeepsake: (k) =>
+    set((s) => ({
+      keepsakes: {
+        ...s.keepsakes,
+        [k.agentId]: [...(s.keepsakes[k.agentId] ?? []), k]
+      }
+    })),
 
   setOverlay: (overlay) =>
     set((s) => {

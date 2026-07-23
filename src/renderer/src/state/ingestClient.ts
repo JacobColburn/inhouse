@@ -70,6 +70,8 @@ function feedText(e: AgentEvent): string | null {
       return 'wrapped up'
     case 'permission_wait':
       return 'is waiting on you'
+    case 'gift':
+      return 'got a gift! 🎁'
     default:
       return null
   }
@@ -118,7 +120,8 @@ export function connectToMain(): () => void {
     bridge.onMailAdded(() => {
       const s = useWorldStore.getState()
       s.setMailUnread(s.mailUnread + 1)
-    })
+    }),
+    bridge.onKeepsakeAdded((k) => useWorldStore.getState().addKeepsake(k))
   ]
 
   void bridge.getMail?.().then((letters) => {
@@ -129,11 +132,13 @@ export function connectToMain(): () => void {
     for (const agent of snapshot.agents) store.upsertAgent(agent)
     for (const t of snapshot.traces) store.setTraces(t)
     for (const agent of snapshot.agents) {
-      const [journal, pins] = await Promise.all([
+      const [journal, pins, keeps] = await Promise.all([
         bridge.getJournal(agent.id),
-        bridge.getBoard(agent.id)
+        bridge.getBoard(agent.id),
+        bridge.getKeepsakes(agent.id)
       ])
       useWorldStore.getState().setCounts(agent.id, journal.length, pins.length)
+      useWorldStore.getState().setKeepsakes(agent.id, keeps)
     }
   })
 
