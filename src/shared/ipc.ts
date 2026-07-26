@@ -33,5 +33,17 @@ export const IPC = {
   /** renderer -> main (invoke): Keepsake[] for an agent */
   getKeepsakes: 'termispoof:get-keepsakes',
   /** renderer -> main (invoke): give an agent a gift item */
-  giveGift: 'termispoof:give-gift'
+  giveGift: 'termispoof:give-gift',
+  /** main -> renderer: homes list changed (Home[]) */
+  homesChanged: 'termispoof:homes-changed',
+  /** renderer -> main (invoke): create a home, returns Home */
+  createHome: 'termispoof:create-home',
+  /** renderer -> main (invoke): rename a home */
+  renameHome: 'termispoof:rename-home',
+  /** renderer -> main (invoke): move agent to a home (or null = unhouse) */
+  moveAgent: 'termispoof:move-agent',
+  /** renderer -> main (invoke): all settings as Record<string,string> */
+  getSettings: 'termispoof:get-settings',
+  /** renderer -> main (invoke): set one setting */
+  setSetting: 'termispoof:set-setting'
 } as const

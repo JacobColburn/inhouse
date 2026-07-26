@@ -6,6 +6,19 @@ export const PersonaSchema = z.object({
 })
 export type Persona = z.infer<typeof PersonaSchema>
 
+export type HomeDesign = 'home' | 'office'
+
+export interface Home {
+  id: number
+  name: string
+  design: HomeDesign
+  /** Position around the cul-de-sac. */
+  streetSlot: number
+}
+
+/** Rooms available in each home. */
+export const ROOMS_PER_HOME = 3
+
 export interface AgentView {
   id: string
   name: string
@@ -13,6 +26,8 @@ export interface AgentView {
   color: string
   projectDir: string
   model?: string
+  /** Which home this agent lives in; null = unhoused (visible in Settings). */
+  homeId: number | null
   roomSlot: number
   mood: number
   /** Number of currently-active sessions (0 = asleep/away). */
@@ -67,6 +82,7 @@ export interface Letter {
 }
 
 export interface WorldSnapshot {
+  homes: Home[]
   agents: AgentView[]
   traces: RoomTraces[]
 }

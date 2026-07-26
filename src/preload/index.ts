@@ -4,6 +4,7 @@ import type { AgentEvent } from '@shared/events'
 import type {
   AgentView,
   BoardPin,
+  Home,
   JournalEntry,
   Letter,
   RoomTraces,
@@ -29,6 +30,7 @@ const api = {
   onPinAdded: on<BoardPin>(IPC.pinAdded),
   onMailAdded: on<Letter>(IPC.mailAdded),
   onKeepsakeAdded: on<Keepsake>(IPC.keepsakeAdded),
+  onHomesChanged: on<Home[]>(IPC.homesChanged),
 
   getSnapshot(): Promise<WorldSnapshot> {
     return ipcRenderer.invoke(IPC.getSnapshot)
@@ -62,6 +64,21 @@ const api = {
   },
   giveGift(agentId: string, item: string): Promise<{ ok: boolean; reason?: string }> {
     return ipcRenderer.invoke(IPC.giveGift, agentId, item)
+  },
+  createHome(name: string): Promise<Home> {
+    return ipcRenderer.invoke(IPC.createHome, name)
+  },
+  renameHome(homeId: number, name: string): Promise<void> {
+    return ipcRenderer.invoke(IPC.renameHome, homeId, name)
+  },
+  moveAgent(agentId: string, homeId: number | null, slot?: number): Promise<{ ok: boolean }> {
+    return ipcRenderer.invoke(IPC.moveAgent, agentId, homeId, slot)
+  },
+  getSettings(): Promise<Record<string, string>> {
+    return ipcRenderer.invoke(IPC.getSettings)
+  },
+  setSetting(key: string, value: string): Promise<void> {
+    return ipcRenderer.invoke(IPC.setSetting, key, value)
   }
 }
 

@@ -18,7 +18,7 @@ import { HAS_FULL_GPU } from '@renderer/gpu'
  * drifting fireflies. This is what keeps the diorama from floating in a void.
  */
 
-function grassTexture(): CanvasTexture {
+export function grassTexture(): CanvasTexture {
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size

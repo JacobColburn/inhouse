@@ -44,7 +44,7 @@ function statusText(phase: string | undefined, activeSessions: number): string {
   return 'around the house'
 }
 
-export function Hud(): JSX.Element {
+export function Hud({ homeId }: { homeId: number }): JSX.Element {
   const agents = useWorldStore((s) => s.agents)
   const feed = useWorldStore((s) => s.feed)
   const focusSlot = useWorldStore((s) => s.focusSlot)
@@ -54,8 +54,11 @@ export function Hud(): JSX.Element {
   const [giftingFor, setGiftingFor] = useState<string | null>(null)
   const canGift = typeof window.termispoof?.giveGift === 'function'
 
-  const residents = Object.values(agents).sort((a, b) => a.roomSlot - b.roomSlot)
-  const recent = feed.slice(-6)
+  const residents = Object.values(agents)
+    .filter((a) => a.homeId === homeId && a.roomSlot >= 0)
+    .sort((a, b) => a.roomSlot - b.roomSlot)
+  const residentIds = new Set(residents.map((a) => a.id))
+  const recent = feed.filter((f) => residentIds.has(f.agentId)).slice(-6)
 
   return (
     <>

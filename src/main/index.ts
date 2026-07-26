@@ -12,6 +12,8 @@ import { SessionDigester } from './persona/digester'
 import { Narrator, DEFAULT_PERSONA } from './persona/narrator'
 import { Mailman } from './persona/mailman'
 import { KeepsakeEngine } from './store/keepsakeEngine'
+import { HomeService } from './store/homes'
+import { allSettings, getSetting, setSetting } from './store/settings'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -21,7 +23,15 @@ function send(channel: string, payload: unknown): void {
   }
 }
 
-const registry = new AgentRegistry((agent) => send(IPC.agentUpserted, agent))
+const homes = new HomeService(() => {
+  // moves/renames touch homes AND agent addresses — push both
+  send(IPC.homesChanged, homes.list())
+  for (const agent of registry.all()) send(IPC.agentUpserted, agent)
+})
+const registry = new AgentRegistry(
+  (agent) => send(IPC.agentUpserted, agent),
+  () => homes.firstVacancy()
+)
 const traces = new TracesEngine((t) => {
   send(IPC.tracesUpdated, t)
   keepsakes.evaluate(t.agentId, t)
@@ -65,10 +75,12 @@ function onSimEvent(e: AgentEvent): void {
   send(IPC.agentEvent, e)
 }
 
-const tailer = new TranscriptTailer(onRealEvent)
+// constructed in whenReady so the watchDir setting can come from the DB
+let tailer: TranscriptTailer | null = null
 const sim = new SimPlayer(onSimEvent)
 
 function narrateIdleSessions(idleMs: number): void {
+  if (getSetting('narration') === 'off') return
   for (const digest of digester.takeIdleSessions(Date.now(), idleMs)) {
     if (SessionDigester.worthNarrating(digest)) void narrator.narrate(digest)
   }
@@ -120,8 +132,18 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle(IPC.getSnapshot, (): WorldSnapshot => {
-    return { agents: registry.all(), traces: traces.readAll() }
+    return { homes: homes.list(), agents: registry.all(), traces: traces.readAll() }
   })
+
+  ipcMain.handle(IPC.createHome, (_e, name: string) => homes.create(name))
+  ipcMain.handle(IPC.renameHome, (_e, homeId: number, name: string) =>
+    homes.rename(homeId, name)
+  )
+  ipcMain.handle(IPC.moveAgent, (_e, agentId: string, homeId: number | null, slot?: number) => {
+    return { ok: homes.moveAgent(agentId, homeId, slot) }
+  })
+  ipcMain.handle(IPC.getSettings, () => allSettings())
+  ipcMain.handle(IPC.setSetting, (_e, key: string, value: string) => setSetting(key, value))
 
   ipcMain.handle(IPC.getJournal, (_e, agentId: string) => {
     return getDb()
@@ -187,6 +209,10 @@ app.whenReady().then(() => {
 
   createWindow()
   traces.start()
+  // watch dir precedence: settings row (set in the UI) > env var > default
+  tailer = new TranscriptTailer(onRealEvent, {
+    watchDir: getSetting('watchDir') ?? undefined
+  })
   void tailer.start()
   setInterval(() => narrateIdleSessions(NARRATE_IDLE_MS), 60_000)
 
@@ -200,7 +226,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
-  void tailer.stop()
+  void tailer?.stop()
   sim.stop()
   traces.stop()
   closeDb()

@@ -73,6 +73,23 @@ const MIGRATIONS: string[] = [
     mentioned INTEGER NOT NULL DEFAULT 0,
     UNIQUE (agent_id, kind)
   );
+  `,
+  `
+  CREATE TABLE homes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    design TEXT NOT NULL DEFAULT 'home',
+    street_slot INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  ALTER TABLE agents ADD COLUMN home_id INTEGER;
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  INSERT INTO homes (name, design, street_slot, created_at)
+    VALUES ('The First House', 'home', 0, 0);
+  UPDATE agents SET home_id = (SELECT id FROM homes LIMIT 1) WHERE room_slot >= 0;
   `
 ]
 

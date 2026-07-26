@@ -32,14 +32,26 @@ function ensureAgent(e: AgentEvent): AgentView | null {
   const store = useWorldStore.getState()
   const existing = store.agents[e.agentId]
   if (existing) return existing
-  const slot = nextFreeSlot(store.agents)
-  if (slot === -1) return null // house is full; ignored until residents are managed
+  // renderer-side creation only happens for sim/dev events; find any home
+  // with a free room (main-process agents arrive already housed via upsert)
+  let homeId: number | null = null
+  let slot = -1
+  for (const home of Object.values(store.homes)) {
+    const free = nextFreeSlot(store.agents, home.id)
+    if (free !== -1) {
+      homeId = home.id
+      slot = free
+      break
+    }
+  }
+  if (homeId === null) return null // street is full
   const agent: AgentView = {
     id: e.agentId,
     name: nameFor(e.projectDir),
     color: colorFor(e.agentId),
     projectDir: e.projectDir,
     model: e.model,
+    homeId,
     roomSlot: slot,
     mood: 0,
     activeSessions: 0
@@ -121,7 +133,8 @@ export function connectToMain(): () => void {
       const s = useWorldStore.getState()
       s.setMailUnread(s.mailUnread + 1)
     }),
-    bridge.onKeepsakeAdded((k) => useWorldStore.getState().addKeepsake(k))
+    bridge.onKeepsakeAdded((k) => useWorldStore.getState().addKeepsake(k)),
+    bridge.onHomesChanged((homes) => useWorldStore.getState().setHomes(homes))
   ]
 
   void bridge.getMail?.().then((letters) => {
@@ -129,6 +142,7 @@ export function connectToMain(): () => void {
   })
 
   void bridge.getSnapshot().then(async (snapshot) => {
+    store.setHomes(snapshot.homes ?? [])
     for (const agent of snapshot.agents) store.upsertAgent(agent)
     for (const t of snapshot.traces) store.setTraces(t)
     for (const agent of snapshot.agents) {

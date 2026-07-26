@@ -14,18 +14,18 @@ const LOW_WALL_H = 0.62
  * snapped into its slot. Sides of the common room open up when a room is
  * attached there (the room's own walls carry the boundary).
  */
-export function House(): JSX.Element {
+export function House({ homeId }: { homeId: number }): JSX.Element {
   const agents = useWorldStore((s) => s.agents)
   const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
   const journalCounts = useWorldStore((s) => s.journalCounts)
   const pinCounts = useWorldStore((s) => s.pinCounts)
-  // the common room quietly reflects everyone's output
-  const totalEntries = Object.values(journalCounts).reduce((a, b) => a + b, 0)
-  const totalPins = Object.values(pinCounts).reduce((a, b) => a + b, 0)
   const residents = Object.values(agents)
-    .filter((a) => a.roomSlot >= 0 && a.roomSlot < MAX_RESIDENTS)
+    .filter((a) => a.homeId === homeId && a.roomSlot >= 0 && a.roomSlot < MAX_RESIDENTS)
     .sort((a, b) => a.roomSlot - b.roomSlot)
   const occupied = new Set(residents.map((a) => a.roomSlot))
+  // the common room quietly reflects this household's output
+  const totalEntries = residents.reduce((n, a) => n + (journalCounts[a.id] ?? 0), 0)
+  const totalPins = residents.reduce((n, a) => n + (pinCounts[a.id] ?? 0), 0)
 
   const halfW = COMMON_W / 2
   const halfD = COMMON_D / 2

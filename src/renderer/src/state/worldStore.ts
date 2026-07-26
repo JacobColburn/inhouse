@@ -1,7 +1,12 @@
 import { create } from 'zustand'
-import type { AgentView, RoomTraces } from '@shared/models'
+import type { AgentView, Home, RoomTraces } from '@shared/models'
+import { ROOMS_PER_HOME } from '@shared/models'
 import type { Keepsake } from '@shared/keepsakes'
-import { MAX_RESIDENTS } from '@renderer/scene/layout'
+
+export type AppView =
+  | { type: 'street' }
+  | { type: 'home'; homeId: number }
+  | { type: 'settings' }
 
 export interface FeedItem {
   id: number
@@ -21,6 +26,8 @@ export interface OverlayState {
 }
 
 interface WorldState {
+  view: AppView
+  homes: Record<number, Home>
   agents: Record<string, AgentView>
   traces: Record<string, RoomTraces>
   feed: FeedItem[]
@@ -48,11 +55,15 @@ interface WorldState {
   setKeepsakes: (agentId: string, list: Keepsake[]) => void
   addKeepsake: (k: Keepsake) => void
   setOverlay: (overlay: OverlayState | null) => void
+  setView: (view: AppView) => void
+  setHomes: (homes: Home[]) => void
 }
 
 let feedSeq = 0
 
 export const useWorldStore = create<WorldState>((set) => ({
+  view: { type: 'street' },
+  homes: {},
   agents: {},
   traces: {},
   feed: [],
@@ -129,13 +140,22 @@ export const useWorldStore = create<WorldState>((set) => ({
         }
       }
       return { overlay }
-    })
+    }),
+
+  setView: (view) => set({ view, focusSlot: null, overlay: null }),
+
+  setHomes: (homes) =>
+    set({ homes: Object.fromEntries(homes.map((h) => [h.id, h])) })
 }))
 
-/** First unoccupied room slot, or -1 if the house is full. */
-export function nextFreeSlot(agents: Record<string, AgentView>): number {
-  const taken = new Set(Object.values(agents).map((a) => a.roomSlot))
-  for (let i = 0; i < MAX_RESIDENTS; i++) {
+/** First unoccupied room slot in a home, or -1 if that home is full. */
+export function nextFreeSlot(agents: Record<string, AgentView>, homeId: number): number {
+  const taken = new Set(
+    Object.values(agents)
+      .filter((a) => a.homeId === homeId)
+      .map((a) => a.roomSlot)
+  )
+  for (let i = 0; i < ROOMS_PER_HOME; i++) {
     if (!taken.has(i)) return i
   }
   return -1

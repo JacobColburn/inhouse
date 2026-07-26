@@ -4,7 +4,6 @@ import { PersonaSchema } from '@shared/models'
 import { getDb } from './db'
 
 const PALETTE = ['#e8a87c', '#7fb3d5', '#a3c9a8', '#c9a0dc', '#e5c07b', '#d58a8a']
-const MAX_RESIDENTS = 3
 
 interface AgentRow {
   id: string
@@ -12,6 +11,7 @@ interface AgentRow {
   name: string
   color: string
   persona: string | null
+  home_id: number | null
   room_slot: number
   created_at: number
   last_seen_at: number
@@ -29,6 +29,7 @@ function toView(row: AgentRow, activeSessions: number, model?: string): AgentVie
     color: row.color,
     projectDir: row.project_dir,
     model,
+    homeId: row.home_id,
     roomSlot: row.room_slot,
     mood: 0,
     activeSessions,
@@ -48,7 +49,11 @@ function nameFor(projectDir: string): string {
 }
 
 export class AgentRegistry {
-  constructor(private onUpsert: (agent: AgentView) => void) {}
+  constructor(
+    private onUpsert: (agent: AgentView) => void,
+    /** Finds the first free room on the street for auto move-in. */
+    private findVacancy?: () => { homeId: number; slot: number } | null
+  ) {}
 
   /** Ensure the event's agent exists; returns true if it was newly created. */
   ensure(e: AgentEvent): boolean {
@@ -60,30 +65,23 @@ export class AgentRegistry {
       db.prepare('UPDATE agents SET last_seen_at = ? WHERE id = ?').run(e.ts, e.agentId)
       return false
     }
-    const taken = db
-      .prepare('SELECT room_slot FROM agents WHERE room_slot >= 0')
-      .all()
-      .map((r) => (r as { room_slot: number }).room_slot)
-    let slot = -1
-    for (let i = 0; i < MAX_RESIDENTS; i++) {
-      if (!taken.includes(i)) {
-        slot = i
-        break
-      }
-    }
+    // new agents move into the first free room on the street; if the whole
+    // street is full they stay unhoused until the user makes space
+    const vacancy = this.findVacancy?.() ?? null
     const row: AgentRow = {
       id: e.agentId,
       project_dir: e.projectDir,
       name: nameFor(e.projectDir),
       color: colorFor(e.agentId),
       persona: null,
-      room_slot: slot,
+      home_id: vacancy?.homeId ?? null,
+      room_slot: vacancy?.slot ?? -1,
       created_at: e.ts,
       last_seen_at: e.ts
     }
     db.prepare(
-      `INSERT INTO agents (id, project_dir, name, color, persona, room_slot, created_at, last_seen_at)
-       VALUES (@id, @project_dir, @name, @color, @persona, @room_slot, @created_at, @last_seen_at)`
+      `INSERT INTO agents (id, project_dir, name, color, persona, home_id, room_slot, created_at, last_seen_at)
+       VALUES (@id, @project_dir, @name, @color, @persona, @home_id, @room_slot, @created_at, @last_seen_at)`
     ).run(row)
     this.onUpsert(toView(row, 0, e.model))
     return true
