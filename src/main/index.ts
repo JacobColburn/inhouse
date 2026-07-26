@@ -135,9 +135,14 @@ app.whenReady().then(() => {
     return { homes: homes.list(), agents: registry.all(), traces: traces.readAll() }
   })
 
-  ipcMain.handle(IPC.createHome, (_e, name: string) => homes.create(name))
+  ipcMain.handle(IPC.createHome, (_e, name: string, design?: 'home' | 'office') =>
+    homes.create(name, design)
+  )
   ipcMain.handle(IPC.renameHome, (_e, homeId: number, name: string) =>
     homes.rename(homeId, name)
+  )
+  ipcMain.handle(IPC.setHomeDesign, (_e, homeId: number, design: 'home' | 'office') =>
+    homes.setDesign(homeId, design)
   )
   ipcMain.handle(IPC.moveAgent, (_e, agentId: string, homeId: number | null, slot?: number) => {
     return { ok: homes.moveAgent(agentId, homeId, slot) }
@@ -210,8 +215,9 @@ app.whenReady().then(() => {
   createWindow()
   traces.start()
   // watch dir precedence: settings row (set in the UI) > env var > default
+  // (|| so an empty string falls through to the defaults)
   tailer = new TranscriptTailer(onRealEvent, {
-    watchDir: getSetting('watchDir') ?? undefined
+    watchDir: getSetting('watchDir') || undefined
   })
   void tailer.start()
   setInterval(() => narrateIdleSessions(NARRATE_IDLE_MS), 60_000)

@@ -65,11 +65,14 @@ const api = {
   giveGift(agentId: string, item: string): Promise<{ ok: boolean; reason?: string }> {
     return ipcRenderer.invoke(IPC.giveGift, agentId, item)
   },
-  createHome(name: string): Promise<Home> {
-    return ipcRenderer.invoke(IPC.createHome, name)
+  createHome(name: string, design?: 'home' | 'office'): Promise<Home> {
+    return ipcRenderer.invoke(IPC.createHome, name, design)
   },
   renameHome(homeId: number, name: string): Promise<void> {
     return ipcRenderer.invoke(IPC.renameHome, homeId, name)
+  },
+  setHomeDesign(homeId: number, design: 'home' | 'office'): Promise<void> {
+    return ipcRenderer.invoke(IPC.setHomeDesign, homeId, design)
   },
   moveAgent(agentId: string, homeId: number | null, slot?: number): Promise<{ ok: boolean }> {
     return ipcRenderer.invoke(IPC.moveAgent, agentId, homeId, slot)

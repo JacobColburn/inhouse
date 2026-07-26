@@ -16,9 +16,14 @@ const LOW_WALL_H = 0.62
  */
 export function House({ homeId }: { homeId: number }): JSX.Element {
   const agents = useWorldStore((s) => s.agents)
+  const home = useWorldStore((s) => s.homes[homeId])
   const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
   const journalCounts = useWorldStore((s) => s.journalCounts)
   const pinCounts = useWorldStore((s) => s.pinCounts)
+  const design = home?.design ?? 'home'
+  const office = design === 'office'
+  const commonFloor = office ? '#aeb6c0' : '#bfa07e'
+  const commonWall = office ? '#dfe3e8' : '#e8dcc2'
   const residents = Object.values(agents)
     .filter((a) => a.homeId === homeId && a.roomSlot >= 0 && a.roomSlot < MAX_RESIDENTS)
     .sort((a, b) => a.roomSlot - b.roomSlot)
@@ -44,31 +49,31 @@ export function House({ homeId }: { homeId: number }): JSX.Element {
         }}
       >
         <boxGeometry args={[COMMON_W, 0.12, COMMON_D]} />
-        <meshStandardMaterial color="#bfa07e" />
+        <meshStandardMaterial color={commonFloor} />
       </mesh>
 
       {/* south wall — always present, waist high */}
       <mesh position={[0, LOW_WALL_H / 2, halfD - WALL_T / 2]} castShadow receiveShadow>
         <boxGeometry args={[COMMON_W, LOW_WALL_H, WALL_T]} />
-        <meshStandardMaterial color="#e8dcc2" />
+        <meshStandardMaterial color={commonWall} />
       </mesh>
       {/* north/east/west walls only when no room is attached there */}
       {!occupied.has(0) && (
         <mesh position={[0, LOW_WALL_H / 2, -(halfD - WALL_T / 2)]} castShadow receiveShadow>
           <boxGeometry args={[COMMON_W, LOW_WALL_H, WALL_T]} />
-          <meshStandardMaterial color="#e8dcc2" />
+          <meshStandardMaterial color={commonWall} />
         </mesh>
       )}
       {!occupied.has(1) && (
         <mesh position={[halfW - WALL_T / 2, LOW_WALL_H / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[WALL_T, LOW_WALL_H, COMMON_D]} />
-          <meshStandardMaterial color="#e8dcc2" />
+          <meshStandardMaterial color={commonWall} />
         </mesh>
       )}
       {!occupied.has(2) && (
         <mesh position={[-(halfW - WALL_T / 2), LOW_WALL_H / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[WALL_T, LOW_WALL_H, COMMON_D]} />
-          <meshStandardMaterial color="#e8dcc2" />
+          <meshStandardMaterial color={commonWall} />
         </mesh>
       )}
 
@@ -106,7 +111,7 @@ export function House({ homeId }: { homeId: number }): JSX.Element {
       <pointLight position={[0, 2.6, 0.5]} color="#ffe6c4" intensity={5} distance={10} decay={1.7} />
 
       {residents.map((agent) => (
-        <Room key={agent.id} agent={agent} />
+        <Room key={agent.id} agent={agent} design={design} />
       ))}
       {/* characters live in world space so they can leave their rooms */}
       {residents.map((agent) => (

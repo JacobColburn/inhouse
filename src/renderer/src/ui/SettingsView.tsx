@@ -35,6 +35,7 @@ export function SettingsView(): JSX.Element {
   const homes = useWorldStore((s) => s.homes)
   const agents = useWorldStore((s) => s.agents)
   const [newHomeName, setNewHomeName] = useState('')
+  const [newHomeDesign, setNewHomeDesign] = useState<'home' | 'office'>('home')
   const [settings, setSettings] = useState<Record<string, string>>({})
   const bridge = window.termispoof
 
@@ -86,6 +87,16 @@ export function SettingsView(): JSX.Element {
                   if (name && name !== h.name) void bridge?.renameHome?.(h.id, name)
                 }}
               />
+              <select
+                style={{ ...INPUT, width: 100 }}
+                value={h.design}
+                onChange={(e) =>
+                  void bridge?.setHomeDesign?.(h.id, e.target.value as 'home' | 'office')
+                }
+              >
+                <option value="home">🏠 Home</option>
+                <option value="office">🏢 Office</option>
+              </select>
               <span style={{ fontSize: 12, color: '#9a92ab', width: 90 }}>
                 {roomsUsed(h.id)}/{ROOMS_PER_HOME} rooms
               </span>
@@ -98,15 +109,23 @@ export function SettingsView(): JSX.Element {
               value={newHomeName}
               onChange={(e) => setNewHomeName(e.target.value)}
             />
+            <select
+              style={{ ...INPUT, width: 100 }}
+              value={newHomeDesign}
+              onChange={(e) => setNewHomeDesign(e.target.value as 'home' | 'office')}
+            >
+              <option value="home">🏠 Home</option>
+              <option value="office">🏢 Office</option>
+            </select>
             <button
               style={BTN}
               onClick={() => {
                 if (!newHomeName.trim()) return
-                void bridge?.createHome?.(newHomeName.trim())
+                void bridge?.createHome?.(newHomeName.trim(), newHomeDesign)
                 setNewHomeName('')
               }}
             >
-              + Build home
+              + Build
             </button>
           </div>
         </div>

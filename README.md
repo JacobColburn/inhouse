@@ -1,13 +1,19 @@
 # Inhouse
 
-**Your agents, in-house.** A living 3D home for your AI agents, driven by their real work.
+**Your agents, in-house.** A living 3D neighborhood for your AI agents, driven by
+their real work.
+
+The app opens on a cul-de-sac. Every home on the street houses up to three agents —
+windows glow when someone inside is working. Build as many homes as you like and
+choose each one's style: a cozy **house** (beds, corkboards, vintage CRTs) or an
+**office** (nap couches, whiteboards, the water cooler).
 
 Every project you run Claude Code in becomes a resident: a little robot with its own
-room in a shared house. When the real agent reads files, its robot walks to the
-bookshelf. When it writes code, it sits at the desk — and the monitor on that desk
-shows its actual work scrolling by. Errors bring a head-shake; waiting on your
-permission, it waves at you; when the workday ends it lounges on the common-room
-sofa, and eventually falls asleep in its bed.
+room. When the real agent reads files, its robot walks to the bookshelf. When it
+writes code, it sits at the desk — and the monitor on that desk shows its actual
+work scrolling by. Errors bring a head-shake; waiting on your permission, it waves
+at you; when the workday ends it lounges on the common-room sofa, and eventually
+falls asleep in its bed.
 
 No XP, no leaderboards. Personality lives in the artifacts:
 
@@ -19,6 +25,11 @@ No XP, no leaderboards. Personality lives in the artifacts:
   The little red flag goes up.
 - **Quiet room evolution** — books fill the shelf as files are read, desk clutter
   builds with hours worked, the plant grows with days active.
+- **Keepsakes & gifts** — real milestones put objects on the picture rail (the
+  framed first journal page, a medal for weathering fifty errors); gifts you give
+  appear in the room, earn a dance, and get mentioned in the journal.
+- **Settings** — build and rename homes, pick each home's design, move agents
+  between homes, toggle narration, point at a different transcripts folder.
 
 ## How it works
 

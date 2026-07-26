@@ -40,6 +40,8 @@ export const IPC = {
   createHome: 'termispoof:create-home',
   /** renderer -> main (invoke): rename a home */
   renameHome: 'termispoof:rename-home',
+  /** renderer -> main (invoke): set a home's interior design */
+  setHomeDesign: 'termispoof:set-home-design',
   /** renderer -> main (invoke): move agent to a home (or null = unhouse) */
   moveAgent: 'termispoof:move-agent',
   /** renderer -> main (invoke): all settings as Record<string,string> */

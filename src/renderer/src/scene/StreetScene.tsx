@@ -44,35 +44,62 @@ function HomeExterior({
       onPointerOver={() => (document.body.style.cursor = 'pointer')}
       onPointerOut={() => (document.body.style.cursor = 'default')}
     >
-      {/* body + roof */}
-      <mesh position={[0, 1.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[4.4, 2.6, 3.4]} />
-        <meshStandardMaterial color={body} flatShading />
-      </mesh>
-      <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[3.4, 1.8, 4]} />
-        <meshStandardMaterial color={roof} flatShading />
-      </mesh>
-      <mesh position={[1.2, 4.0, -0.6]} castShadow>
-        <boxGeometry args={[0.45, 1.0, 0.45]} />
-        <meshStandardMaterial color={trim} flatShading />
-      </mesh>
-      {/* door */}
-      <mesh position={[0, 0.85, 1.72]} castShadow>
-        <boxGeometry args={[0.85, 1.7, 0.08]} />
-        <meshStandardMaterial color={trim} flatShading />
-      </mesh>
-      {/* windows glow when someone's working inside */}
-      {[-1.35, 1.35].map((x, i) => (
-        <mesh key={i} position={[x, 1.5, 1.72]}>
-          <planeGeometry args={[0.75, 0.75]} />
-          <meshStandardMaterial
-            color={lively ? '#ffdf9e' : '#3a3f52'}
-            emissive={lively ? '#ffc86e' : '#000000'}
-            emissiveIntensity={lively ? 1.3 : 0}
-          />
-        </mesh>
-      ))}
+      {home.design === 'office' ? (
+        <>
+          {/* office: flat-roofed commercial block with a window strip */}
+          <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.8, 3.1, 3.4]} />
+            <meshStandardMaterial color={body} flatShading />
+          </mesh>
+          <mesh position={[0, 3.22, 0]} castShadow>
+            <boxGeometry args={[5.1, 0.24, 3.7]} />
+            <meshStandardMaterial color={roof} flatShading />
+          </mesh>
+          <mesh position={[0, 2.05, 1.72]}>
+            <planeGeometry args={[4.0, 0.8]} />
+            <meshStandardMaterial
+              color={lively ? '#dff2ff' : '#3a3f52'}
+              emissive={lively ? '#bfe6f5' : '#000000'}
+              emissiveIntensity={lively ? 1.1 : 0}
+            />
+          </mesh>
+          {/* glass double door */}
+          <mesh position={[0, 0.9, 1.72]} castShadow>
+            <boxGeometry args={[1.3, 1.8, 0.08]} />
+            <meshStandardMaterial color={trim} flatShading />
+          </mesh>
+        </>
+      ) : (
+        <>
+          {/* house: pitched roof, chimney, cottage windows */}
+          <mesh position={[0, 1.3, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.4, 2.6, 3.4]} />
+            <meshStandardMaterial color={body} flatShading />
+          </mesh>
+          <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[3.4, 1.8, 4]} />
+            <meshStandardMaterial color={roof} flatShading />
+          </mesh>
+          <mesh position={[1.2, 4.0, -0.6]} castShadow>
+            <boxGeometry args={[0.45, 1.0, 0.45]} />
+            <meshStandardMaterial color={trim} flatShading />
+          </mesh>
+          <mesh position={[0, 0.85, 1.72]} castShadow>
+            <boxGeometry args={[0.85, 1.7, 0.08]} />
+            <meshStandardMaterial color={trim} flatShading />
+          </mesh>
+          {[-1.35, 1.35].map((x, i) => (
+            <mesh key={i} position={[x, 1.5, 1.72]}>
+              <planeGeometry args={[0.75, 0.75]} />
+              <meshStandardMaterial
+                color={lively ? '#ffdf9e' : '#3a3f52'}
+                emissive={lively ? '#ffc86e' : '#000000'}
+                emissiveIntensity={lively ? 1.3 : 0}
+              />
+            </mesh>
+          ))}
+        </>
+      )}
       {/* porch step + name sign */}
       <mesh position={[0, 0.08, 2.05]} receiveShadow castShadow>
         <boxGeometry args={[1.3, 0.16, 0.7]} />

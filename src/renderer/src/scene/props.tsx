@@ -129,6 +129,32 @@ export function Whiteboard({ lines = 0 }: { lines?: number }): JSX.Element {
   )
 }
 
+/** The universal office signifier. Bubbles not included. */
+export function WaterCooler(): JSX.Element {
+  return (
+    <group>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.34, 1.0, 0.34]} />
+        <Mat color="#dfe3e8" />
+      </mesh>
+      <mesh position={[0, 1.22, 0]} castShadow>
+        <cylinderGeometry args={[0.13, 0.15, 0.42, 10]} />
+        <meshStandardMaterial
+          color="#9fd3e8"
+          transparent
+          opacity={0.75}
+          emissive="#bfe6f5"
+          emissiveIntensity={0.15}
+        />
+      </mesh>
+      <mesh position={[0.12, 0.78, 0.18]} castShadow>
+        <boxGeometry args={[0.05, 0.06, 0.05]} />
+        <Mat color="#4f79c9" />
+      </mesh>
+    </group>
+  )
+}
+
 export function PhotoWall({ frames = 0 }: { frames?: number }): JSX.Element {
   const shown = Math.min(frames, 6)
   return (
