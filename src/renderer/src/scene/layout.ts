@@ -15,6 +15,26 @@ export const WALL_H = 1.5
 export const WALL_T = 0.16
 export const DOOR_W = 1.6
 
+/** Waist-high wall (side/door walls, and every common-room wall). */
+export const LOW_WALL_H = 0.62
+/** Full-height wall (a room's back wall, which holds window + board). */
+export const BACK_WALL_H = 2.3
+
+export type WallKind = 'tall' | 'low'
+export type WallMode = 'up' | 'cutaway' | 'down'
+
+/**
+ * Target fraction of full wall height for a given Sims-style wall mode.
+ * 'up': full height. 'down': nearly flat (a sliver, so the wall never fully
+ * vanishes). 'cutaway' (default): tall walls stay full height, waist-high
+ * walls stay at their normal low height — i.e. today's look.
+ */
+export function wallHeightFraction(mode: WallMode, kind: WallKind): number {
+  if (mode === 'up') return 1
+  if (mode === 'down') return 0.03
+  return kind === 'tall' ? 1 : LOW_WALL_H / BACK_WALL_H
+}
+
 export interface RoomSlotTransform {
   position: [number, number, number]
   rotationY: number

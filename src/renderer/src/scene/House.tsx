@@ -7,8 +7,7 @@ import { Prop } from './kenney'
 import { Outdoors } from './Outdoors'
 import { PhotoWall, Whiteboard } from './props'
 import { carpetTexture, woodFloorTexture } from './textures'
-
-const LOW_WALL_H = 0.62
+import { AnimatedWall } from './walls'
 
 /**
  * The whole home: common room at the origin, one Room per resident agent
@@ -55,28 +54,44 @@ export function House({ homeId }: { homeId: number }): JSX.Element {
       </mesh>
 
       {/* south wall — always present, waist high */}
-      <mesh position={[0, LOW_WALL_H / 2, halfD - WALL_T / 2]} castShadow receiveShadow>
-        <boxGeometry args={[COMMON_W, LOW_WALL_H, WALL_T]} />
-        <meshStandardMaterial color={commonWall} />
-      </mesh>
+      <AnimatedWall
+        kind="low"
+        x={0}
+        z={halfD - WALL_T / 2}
+        width={COMMON_W}
+        depth={WALL_T}
+        color={commonWall}
+      />
       {/* north/east/west walls only when no room is attached there */}
       {!occupied.has(0) && (
-        <mesh position={[0, LOW_WALL_H / 2, -(halfD - WALL_T / 2)]} castShadow receiveShadow>
-          <boxGeometry args={[COMMON_W, LOW_WALL_H, WALL_T]} />
-          <meshStandardMaterial color={commonWall} />
-        </mesh>
+        <AnimatedWall
+          kind="low"
+          x={0}
+          z={-(halfD - WALL_T / 2)}
+          width={COMMON_W}
+          depth={WALL_T}
+          color={commonWall}
+        />
       )}
       {!occupied.has(1) && (
-        <mesh position={[halfW - WALL_T / 2, LOW_WALL_H / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[WALL_T, LOW_WALL_H, COMMON_D]} />
-          <meshStandardMaterial color={commonWall} />
-        </mesh>
+        <AnimatedWall
+          kind="low"
+          x={halfW - WALL_T / 2}
+          z={0}
+          width={WALL_T}
+          depth={COMMON_D}
+          color={commonWall}
+        />
       )}
       {!occupied.has(2) && (
-        <mesh position={[-(halfW - WALL_T / 2), LOW_WALL_H / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[WALL_T, LOW_WALL_H, COMMON_D]} />
-          <meshStandardMaterial color={commonWall} />
-        </mesh>
+        <AnimatedWall
+          kind="low"
+          x={-(halfW - WALL_T / 2)}
+          z={0}
+          width={WALL_T}
+          depth={COMMON_D}
+          color={commonWall}
+        />
       )}
 
       {/* common furniture */}

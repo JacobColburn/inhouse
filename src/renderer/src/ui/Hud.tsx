@@ -3,7 +3,14 @@ import { useWorldStore } from '@renderer/state/worldStore'
 import { allBrains } from '@renderer/behavior/brains'
 import { expressionFor, type Expression } from '@renderer/behavior/mood'
 import { GIFT_CATALOG } from '@shared/keepsakes'
+import type { WallMode } from '@renderer/scene/layout'
 import { CARD, TEXT_MUTED } from './theme'
+
+const WALL_MODES: Array<{ mode: WallMode; label: string }> = [
+  { mode: 'up', label: 'Up' },
+  { mode: 'cutaway', label: 'Cutaway' },
+  { mode: 'down', label: 'Down' }
+]
 
 const EXPR_GLYPH: Record<Expression, string> = {
   happy: '^‿^',
@@ -51,6 +58,8 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
   const focusSlot = useWorldStore((s) => s.focusSlot)
   const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
   const keepsakes = useWorldStore((s) => s.keepsakes)
+  const wallMode = useWorldStore((s) => s.wallMode)
+  const setWallMode = useWorldStore((s) => s.setWallMode)
   const brainInfo = useBrainInfo()
   const [giftingFor, setGiftingFor] = useState<string | null>(null)
   const canGift = typeof window.termispoof?.giveGift === 'function'
@@ -203,6 +212,43 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
             {item.text}
           </div>
         ))}
+      </div>
+
+      {/* bottom-right control cluster: overview + wall mode */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 12,
+          right: 12,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          zIndex: 20,
+          fontFamily: 'system-ui, sans-serif'
+        }}
+      >
+        <button className="ih-btn" onClick={() => setFocusSlot(null)}>
+          Overview
+        </button>
+        <div
+          className="ih-panel"
+          style={{ display: 'flex', padding: 3, gap: 3 }}
+          title="Wall visibility"
+        >
+          {WALL_MODES.map(({ mode, label }) => (
+            <button
+              key={mode}
+              className="ih-btn"
+              onClick={() => setWallMode(mode)}
+              style={{
+                border: 'none',
+                background: wallMode === mode ? 'rgba(255,255,255,0.2)' : 'transparent'
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
     </>
   )

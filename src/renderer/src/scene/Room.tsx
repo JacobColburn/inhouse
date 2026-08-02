@@ -11,10 +11,9 @@ import { Keepsakes } from './Keepsakes'
 import { LiveScreen } from './LiveScreen'
 import { BulletinBoard, JournalBook, WaterCooler, Whiteboard, WindowFrame } from './props'
 import { carpetTexture, plasterTexture, woodFloorTexture } from './textures'
+import { AnimatedWall, WallDecor } from './walls'
 
 const HALF = ROOM_SIZE / 2
-const LOW_WALL_H = 0.62
-const BACK_WALL_H = 2.3
 const DOOR_SEG = (ROOM_SIZE - DOOR_W) / 2
 
 const PLANTS = ['plantSmall1', 'plantSmall2', 'plantSmall3']
@@ -92,23 +91,38 @@ export function Room({
       </mesh>
 
       {/* back wall (north): tall, holds window + board */}
-      <mesh position={[0, BACK_WALL_H / 2, -HALF + WALL_T / 2]} castShadow receiveShadow>
-        <boxGeometry args={[ROOM_SIZE, BACK_WALL_H, WALL_T]} />
-        <meshStandardMaterial color={wallColor} map={wallTex} />
-      </mesh>
+      <AnimatedWall
+        kind="tall"
+        x={0}
+        z={-HALF + WALL_T / 2}
+        width={ROOM_SIZE}
+        depth={WALL_T}
+        color={wallColor}
+        map={wallTex}
+      />
       {/* side walls: waist high */}
       {[HALF - WALL_T / 2, -(HALF - WALL_T / 2)].map((x, i) => (
-        <mesh key={i} position={[x, LOW_WALL_H / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[WALL_T, LOW_WALL_H, ROOM_SIZE]} />
-          <meshStandardMaterial color={wallColor} />
-        </mesh>
+        <AnimatedWall
+          key={i}
+          kind="low"
+          x={x}
+          z={0}
+          width={WALL_T}
+          depth={ROOM_SIZE}
+          color={wallColor}
+        />
       ))}
       {/* door wall (south): waist high with a gap */}
       {[-(DOOR_W / 2 + DOOR_SEG / 2), DOOR_W / 2 + DOOR_SEG / 2].map((x, i) => (
-        <mesh key={i} position={[x, LOW_WALL_H / 2, HALF - WALL_T / 2]} castShadow receiveShadow>
-          <boxGeometry args={[DOOR_SEG, LOW_WALL_H, WALL_T]} />
-          <meshStandardMaterial color={wallColor} />
-        </mesh>
+        <AnimatedWall
+          key={i}
+          kind="low"
+          x={x}
+          z={HALF - WALL_T / 2}
+          width={DOOR_SEG}
+          depth={WALL_T}
+          color={wallColor}
+        />
       ))}
 
       {/* --- desk corner (north): desk, screen, keyboard, chair ---
@@ -138,18 +152,22 @@ export function Room({
       <Prop name="chairDesk" position={[0.9, 0, -1.7]} rotation={[0, Math.PI, 0]} scale={2} />
 
       {/* wall decor: cork board at home, whiteboard at the office */}
-      <group
-        position={[-1.2, 1.35, -2.86]}
+      <WallDecor
+        kind="tall"
+        x={-1.2}
+        z={-2.86}
+        mountY={1.35}
+        halfHeight={0.53}
         onClick={(e) => {
           e.stopPropagation()
           setOverlay({ type: 'board', agentId: agent.id })
         }}
       >
         {office ? <Whiteboard lines={Math.min(pinCount, 5)} /> : <BulletinBoard pinCount={pinCount} />}
-      </group>
-      <group position={[2.1, 1.45, -2.88]}>
+      </WallDecor>
+      <WallDecor kind="tall" x={2.1} z={-2.88} mountY={1.45} halfHeight={0.45}>
         <WindowFrame />
-      </group>
+      </WallDecor>
 
       {/* bookcase (west wall) — piles of books appear as files are read */}
       <group position={[-2.65, 0, -0.9]} rotation={[0, Math.PI / 2, 0]} scale={2}>

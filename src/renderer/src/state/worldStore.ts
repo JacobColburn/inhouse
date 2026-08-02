@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { AgentView, Home, RoomTraces } from '@shared/models'
 import { ROOMS_PER_HOME } from '@shared/models'
 import type { Keepsake } from '@shared/keepsakes'
+import type { WallMode } from '@renderer/scene/layout'
 
 export type AppView =
   | { type: 'street' }
@@ -43,6 +44,9 @@ interface WorldState {
   /** keepsakes per agent, rendered on each room's picture rail */
   keepsakes: Record<string, Keepsake[]>
   overlay: OverlayState | null
+  /** Sims-style wall visibility for the home view. */
+  wallMode: WallMode
+  setWallMode: (mode: WallMode) => void
   upsertAgent: (agent: AgentView) => void
   patchAgent: (id: string, patch: Partial<AgentView>) => void
   setTraces: (traces: RoomTraces) => void
@@ -74,6 +78,8 @@ export const useWorldStore = create<WorldState>((set) => ({
   mailUnread: 0,
   keepsakes: {},
   overlay: null,
+  wallMode: 'cutaway',
+  setWallMode: (mode) => set({ wallMode: mode }),
 
   upsertAgent: (agent) =>
     set((s) => {
