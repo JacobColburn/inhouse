@@ -1,6 +1,6 @@
 import { useMemo, useRef, type JSX } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
+import { Instances, Instance, RoundedBox } from '@react-three/drei'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -12,6 +12,7 @@ import {
 } from 'three'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { HAS_FULL_GPU } from '@renderer/gpu'
+import { Birds } from './Birds'
 
 /**
  * Everything outside the house: textured lawn, a stone path to a mailbox,
@@ -73,6 +74,31 @@ function Tree({
         <icosahedronGeometry args={[0.55, 0]} />
         <meshStandardMaterial color={greens[(tint + 1) % greens.length]} flatShading />
       </mesh>
+    </group>
+  )
+}
+
+/** A conifer: stacked cones on a short trunk, for variety against the icosahedron trees. */
+function ConiferTree({
+  position,
+  scale = 1
+}: {
+  position: [number, number, number]
+  scale?: number
+}): JSX.Element {
+  const green = '#3f6b45'
+  return (
+    <group position={position} scale={scale}>
+      <mesh position={[0, 0.25, 0]} castShadow>
+        <cylinderGeometry args={[0.13, 0.16, 0.5, 8]} />
+        <meshStandardMaterial color="#6a4a30" flatShading />
+      </mesh>
+      {[0, 1, 2].map((tier) => (
+        <mesh key={tier} position={[0, 0.75 + tier * 0.62, 0]} castShadow>
+          <coneGeometry args={[0.95 - tier * 0.22, 1.0, 8]} />
+          <meshStandardMaterial color={green} flatShading />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -223,9 +249,135 @@ function Fireflies(): JSX.Element {
   )
 }
 
+const FENCE_COLOR = '#e8e2d2'
+
+interface FenceEdge {
+  from: [number, number, number]
+  to: [number, number, number]
+  count: number
+}
+
+interface Picket {
+  x: number
+  z: number
+  yaw: number
+}
+
+function picketsFor(edge: FenceEdge): Picket[] {
+  const dx = edge.to[0] - edge.from[0]
+  const dz = edge.to[2] - edge.from[2]
+  const yaw = Math.atan2(dx, dz)
+  return Array.from({ length: edge.count }, (_, i) => {
+    const t = edge.count > 1 ? i / (edge.count - 1) : 0
+    return { x: edge.from[0] + dx * t, z: edge.from[2] + dz * t, yaw }
+  })
+}
+
+/** All pickets along every yard edge, drawn in a single Instances call. */
+function PicketFence({ edges }: { edges: FenceEdge[] }): JSX.Element {
+  const pickets = useMemo(() => edges.flatMap(picketsFor), [edges])
+  return (
+    <group>
+      <Instances limit={pickets.length} range={pickets.length}>
+        <boxGeometry args={[0.06, 0.5, 0.02]} />
+        <meshStandardMaterial color={FENCE_COLOR} flatShading />
+        {pickets.map((p, i) => (
+          <Instance key={i} position={[p.x, 0.25, p.z]} rotation={[0, p.yaw, 0]} />
+        ))}
+      </Instances>
+      {/* two horizontal rails per edge */}
+      {edges.map((edge, ei) => {
+        const dx = edge.to[0] - edge.from[0]
+        const dz = edge.to[2] - edge.from[2]
+        const yaw = Math.atan2(dx, dz)
+        const len = Math.hypot(dx, dz)
+        return [0.14, 0.36].map((y, i) => (
+          <mesh
+            key={`${ei}-${i}`}
+            position={[edge.from[0] + dx / 2, y, edge.from[2] + dz / 2]}
+            rotation={[0, yaw, 0]}
+          >
+            <boxGeometry args={[0.03, 0.04, len]} />
+            <meshStandardMaterial color={FENCE_COLOR} flatShading />
+          </mesh>
+        ))
+      })}
+    </group>
+  )
+}
+
+/** A single street lamp: pole, arm, warm emissive head. Only real GPUs get the point light. */
+function StreetLamp({ position }: { position: [number, number, number] }): JSX.Element {
+  return (
+    <group position={position}>
+      <mesh position={[0, 1.1, 0]} castShadow>
+        <cylinderGeometry args={[0.045, 0.06, 2.2, 10]} />
+        <meshStandardMaterial color="#4a4a4a" flatShading />
+      </mesh>
+      <mesh position={[0.18, 2.15, 0]} rotation={[0, 0, -0.5]} castShadow>
+        <cylinderGeometry args={[0.025, 0.025, 0.4, 8]} />
+        <meshStandardMaterial color="#4a4a4a" flatShading />
+      </mesh>
+      <mesh position={[0.34, 2.25, 0]} castShadow>
+        <sphereGeometry args={[0.12, 12, 10]} />
+        <meshStandardMaterial color="#fff0c4" emissive="#ffcf7a" emissiveIntensity={1.6} />
+      </mesh>
+      {HAS_FULL_GPU && (
+        <pointLight
+          position={[0.34, 2.2, 0]}
+          color="#ffcf7a"
+          intensity={2.2}
+          distance={6}
+          decay={1.8}
+        />
+      )}
+    </group>
+  )
+}
+
+/** Deterministic hash-seeded scatter — same look every load, no drift between renders. */
+function seededRand(seed: number): () => number {
+  let s = seed
+  return () => {
+    s = (s * 16807) % 2147483647
+    return s / 2147483647
+  }
+}
+
+const FENCE_EDGES: FenceEdge[] = [
+  { from: [-16, 0, -10], to: [-16, 0, 9], count: 28 },
+  { from: [16, 0, 9], to: [16, 0, -10], count: 28 },
+  { from: [-16, 0, -11], to: [16, 0, -11], count: 46 }
+]
+
+interface ScatterItem {
+  x: number
+  z: number
+  kind: 'conifer' | 'tree' | 'bush'
+  scale: number
+  tint: number
+}
+
+function makeScatter(): ScatterItem[] {
+  const rand = seededRand(9001)
+  return Array.from({ length: 5 }, () => {
+    const angle = rand() * Math.PI * 2
+    const radius = 17 + rand() * 8
+    const roll = rand()
+    return {
+      x: Math.sin(angle) * radius,
+      z: Math.cos(angle) * radius,
+      kind: roll < 0.4 ? 'conifer' : roll < 0.75 ? 'tree' : 'bush',
+      scale: 0.9 + rand() * 0.5,
+      tint: Math.floor(rand() * 3)
+    }
+  })
+}
+
 export function Outdoors(): JSX.Element {
   const setFocusSlot = useWorldStore((s) => s.setFocusSlot)
   const grass = useMemo(grassTexture, [])
+  const scatter = useMemo(makeScatter, [])
 
   return (
     <group>
@@ -264,12 +416,26 @@ export function Outdoors(): JSX.Element {
       <Bush position={[7.2, 0.12, 5.6]} scale={0.8} />
       <Bush position={[2.4, 0.15, 8.6]} scale={0.7} />
       <Bush position={[-11.8, 0.18, 2.2]} scale={1.1} />
+      {scatter.map((s, i) =>
+        s.kind === 'conifer' ? (
+          <ConiferTree key={i} position={[s.x, 0, s.z]} scale={s.scale} />
+        ) : s.kind === 'tree' ? (
+          <Tree key={i} position={[s.x, 0, s.z]} scale={s.scale} tint={s.tint} />
+        ) : (
+          <Bush key={i} position={[s.x, 0.15, s.z]} scale={s.scale} />
+        )
+      )}
+
+      {/* yard fence + street lamp along the path */}
+      <PicketFence edges={FENCE_EDGES} />
+      <StreetLamp position={[3, 0, 8.5]} />
 
       {/* the neighborhood, softened by fog */}
       <Cottage position={[-20, 0, -14]} rotationY={0.5} />
       <Cottage position={[19, 0, -16]} rotationY={-0.4} body="#c9b4d9" roof="#7a5a78" />
       <Cottage position={[26, 0, 2]} rotationY={-1.1} body="#b8cdd9" roof="#5a6f7a" />
 
+      <Birds />
       {HAS_FULL_GPU && <Fireflies />}
     </group>
   )

@@ -4,6 +4,7 @@ import { Color } from 'three'
 import type { Home } from '@shared/models'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { grassTexture } from './Outdoors'
+import { Birds } from './Birds'
 
 /**
  * The street: a cul-de-sac with every home arranged around the court.
@@ -192,6 +193,8 @@ export function StreetScene(): JSX.Element {
           />
         )
       })}
+
+      <Birds />
 
       <OrbitControls
         target={[0, 1, 0]}
