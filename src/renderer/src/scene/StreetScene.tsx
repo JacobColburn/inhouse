@@ -164,7 +164,7 @@ export function StreetScene(): JSX.Element {
       </mesh>
       <group position={[0, 0, 4]}>
         <mesh position={[0, 0.9, 0]} castShadow>
-          <cylinderGeometry args={[0.16, 0.24, 1.8, 7]} />
+          <cylinderGeometry args={[0.16, 0.24, 1.8, 10]} />
           <meshStandardMaterial color="#7a5a3d" flatShading />
         </mesh>
         <mesh position={[0, 2.3, 0]} castShadow>

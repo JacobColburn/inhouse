@@ -1,3 +1,4 @@
+import { RoundedBox } from '@react-three/drei'
 import type { JSX } from 'react'
 
 /**
@@ -51,10 +52,9 @@ export function BulletinBoard({ pinCount = 0 }: { pinCount?: number }): JSX.Elem
   const shown = Math.min(pinCount, 8)
   return (
     <group>
-      <mesh castShadow>
-        <boxGeometry args={[1.15, 0.85, 0.05]} />
+      <RoundedBox args={[1.15, 0.85, 0.05]} radius={0.025} smoothness={2} castShadow>
         <Mat color={WOOD_DARK} />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 0, 0.012]}>
         <boxGeometry args={[1.03, 0.73, 0.04]} />
         <Mat color={CORK} />
@@ -87,10 +87,9 @@ export function BulletinBoard({ pinCount = 0 }: { pinCount?: number }): JSX.Elem
 export function WindowFrame(): JSX.Element {
   return (
     <group>
-      <mesh castShadow>
-        <boxGeometry args={[0.8, 0.9, 0.08]} />
+      <RoundedBox args={[0.8, 0.9, 0.08]} radius={0.02} smoothness={2} castShadow>
         <Mat color={PAPER} />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 0, 0.03]}>
         <planeGeometry args={[0.64, 0.74]} />
         <meshStandardMaterial color="#ffd9a0" emissive="#ffe7bd" emissiveIntensity={0.65} />
@@ -111,10 +110,9 @@ export function Whiteboard({ lines = 0 }: { lines?: number }): JSX.Element {
   const shown = Math.min(lines, 5)
   return (
     <group>
-      <mesh castShadow>
-        <boxGeometry args={[1.7, 1.05, 0.06]} />
+      <RoundedBox args={[1.7, 1.05, 0.06]} radius={0.03} smoothness={2} castShadow>
         <Mat color={METAL} />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 0, 0.035]}>
         <planeGeometry args={[1.56, 0.9]} />
         <Mat color="#f7f5ee" />
@@ -133,12 +131,11 @@ export function Whiteboard({ lines = 0 }: { lines?: number }): JSX.Element {
 export function WaterCooler(): JSX.Element {
   return (
     <group>
-      <mesh position={[0, 0.5, 0]} castShadow>
-        <boxGeometry args={[0.34, 1.0, 0.34]} />
+      <RoundedBox args={[0.34, 1.0, 0.34]} radius={0.02} smoothness={2} position={[0, 0.5, 0]} castShadow>
         <Mat color="#dfe3e8" />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 1.22, 0]} castShadow>
-        <cylinderGeometry args={[0.13, 0.15, 0.42, 10]} />
+        <cylinderGeometry args={[0.13, 0.15, 0.42, 16]} />
         <meshStandardMaterial
           color="#9fd3e8"
           transparent

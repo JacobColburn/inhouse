@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef, type JSX } from 'react'
+import { useMemo, useRef, type JSX } from 'react'
 import type { PointLight } from 'three'
 import { Color } from 'three'
 import type { AgentView, HomeDesign } from '@shared/models'
@@ -10,6 +10,7 @@ import { Prop } from './kenney'
 import { Keepsakes } from './Keepsakes'
 import { LiveScreen } from './LiveScreen'
 import { BulletinBoard, JournalBook, WaterCooler, Whiteboard, WindowFrame } from './props'
+import { carpetTexture, plasterTexture, woodFloorTexture } from './textures'
 
 const HALF = ROOM_SIZE / 2
 const LOW_WALL_H = 0.62
@@ -66,6 +67,8 @@ export function Room({
   const rug = office ? 'rugRectangle' : RUGS[h % RUGS.length]
   // >>> keeps the shift unsigned — h >> 3 goes negative for large hashes
   const lamp = office ? 'lampSquareFloor' : LAMPS[(h >>> 3) % LAMPS.length]
+  const floorTex = useMemo(() => (office ? carpetTexture() : woodFloorTexture()), [office])
+  const wallTex = useMemo(plasterTexture, [])
 
   useFrame((_, dt) => {
     if (!light.current) return
@@ -85,13 +88,13 @@ export function Room({
         }}
       >
         <boxGeometry args={[ROOM_SIZE, 0.1, ROOM_SIZE]} />
-        <meshStandardMaterial color={palette.floor} />
+        <meshStandardMaterial color={palette.floor} map={floorTex} />
       </mesh>
 
       {/* back wall (north): tall, holds window + board */}
       <mesh position={[0, BACK_WALL_H / 2, -HALF + WALL_T / 2]} castShadow receiveShadow>
         <boxGeometry args={[ROOM_SIZE, BACK_WALL_H, WALL_T]} />
-        <meshStandardMaterial color={wallColor} />
+        <meshStandardMaterial color={wallColor} map={wallTex} />
       </mesh>
       {/* side walls: waist high */}
       {[HALF - WALL_T / 2, -(HALF - WALL_T / 2)].map((x, i) => (
@@ -128,7 +131,7 @@ export function Room({
       </group>
       {traces.clutterTier >= 1 && (
         <mesh position={[1.62, 0.83, -2.35]} castShadow>
-          <cylinderGeometry args={[0.05, 0.045, 0.1, 8]} />
+          <cylinderGeometry args={[0.05, 0.045, 0.1, 12]} />
           <meshStandardMaterial color="#c96f6f" flatShading />
         </mesh>
       )}

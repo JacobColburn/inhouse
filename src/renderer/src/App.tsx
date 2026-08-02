@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
-import { Sky } from '@react-three/drei'
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
+import { Environment, Lightformer, Sky } from '@react-three/drei'
+import { Bloom, EffectComposer, N8AO, Vignette } from '@react-three/postprocessing'
 import React, { Suspense, useEffect, useState, type JSX, type ReactNode } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { HAS_FULL_GPU } from './gpu'
@@ -103,6 +103,7 @@ function SceneFrame({
         camera={{ position: [0, 13.5, 15.5], fov: 35 }}
         gl={{
           toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
           // dev only: keeps the drawing buffer readable for scene captures
           preserveDrawingBuffer: import.meta.env.DEV
         }}
@@ -114,9 +115,17 @@ function SceneFrame({
         )}
         <fog attach="fog" args={['#e0b18f', 42, 110]} />
         <Lighting soft={fx} shadows={!safeMode} />
+        {fx && (
+          <Environment resolution={64} background={false}>
+            <Lightformer form="rect" color="#ffdcae" intensity={2.2} scale={[8, 4, 1]} position={[6, 5, 4]} target={[0, 0, 0]} />
+            <Lightformer form="rect" color="#a9c4e8" intensity={0.8} scale={[6, 6, 1]} position={[-8, 3, -4]} target={[0, 0, 0]} />
+            <Lightformer form="ring" color="#fff3dd" intensity={1.2} scale={[14, 14, 1]} position={[0, 0.1, 0]} rotation={[Math.PI / 2, 0, 0]} />
+          </Environment>
+        )}
         <Suspense fallback={null}>{children}</Suspense>
         {fx && (
-          <EffectComposer>
+          <EffectComposer multisampling={4}>
+            <N8AO aoRadius={0.6} intensity={1.4} distanceFalloff={1} quality="medium" />
             <Bloom luminanceThreshold={0.85} intensity={0.4} mipmapBlur />
             <Vignette offset={0.22} darkness={0.5} />
           </EffectComposer>

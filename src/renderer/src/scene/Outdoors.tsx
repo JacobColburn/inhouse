@@ -1,5 +1,6 @@
 import { useMemo, useRef, type JSX } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -61,7 +62,7 @@ function Tree({
   return (
     <group position={position} scale={scale}>
       <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.14, 0.2, 1.4, 7]} />
+        <cylinderGeometry args={[0.14, 0.2, 1.4, 10]} />
         <meshStandardMaterial color="#7a5a3d" flatShading />
       </mesh>
       <mesh position={[0, 1.85, 0]} castShadow>
@@ -110,17 +111,22 @@ function Mailbox(): JSX.Element {
         <boxGeometry args={[0.09, 1.1, 0.09]} />
         <meshStandardMaterial color="#7a5a3d" flatShading />
       </mesh>
-      <mesh position={[0, 1.18, 0]} castShadow>
-        <boxGeometry args={[0.36, 0.3, 0.56]} />
+      <RoundedBox
+        args={[0.36, 0.3, 0.56]}
+        radius={0.03}
+        smoothness={2}
+        position={[0, 1.18, 0]}
+        castShadow
+      >
         <meshStandardMaterial
           color="#e8e2d2"
           flatShading
           emissive={mailUnread > 0 ? '#ffb347' : '#000000'}
           emissiveIntensity={mailUnread > 0 ? 0.25 : 0}
         />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 1.35, 0]} castShadow>
-        <cylinderGeometry args={[0.18, 0.18, 0.56, 10, 1, false, 0, Math.PI]} />
+        <cylinderGeometry args={[0.18, 0.18, 0.56, 16, 1, false, 0, Math.PI]} />
         <meshStandardMaterial color="#d8d0bc" flatShading />
       </mesh>
       {/* little red flag, hinged at its base */}
@@ -151,10 +157,9 @@ function Cottage({
 }): JSX.Element {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 1.1, 0]} castShadow>
-        <boxGeometry args={[3.2, 2.2, 2.6]} />
+      <RoundedBox args={[3.2, 2.2, 2.6]} radius={0.06} smoothness={2} position={[0, 1.1, 0]} castShadow>
         <meshStandardMaterial color={body} flatShading />
-      </mesh>
+      </RoundedBox>
       <mesh position={[0, 2.8, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[2.6, 1.5, 4]} />
         <meshStandardMaterial color={roof} flatShading />

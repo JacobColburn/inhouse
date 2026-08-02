@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { useMemo, type JSX } from 'react'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { AgentCharacter } from './AgentCharacter'
 import { Room } from './Room'
@@ -6,6 +6,7 @@ import { COMMON_W, COMMON_D, WALL_T, MAX_RESIDENTS } from './layout'
 import { Prop } from './kenney'
 import { Outdoors } from './Outdoors'
 import { PhotoWall, Whiteboard } from './props'
+import { carpetTexture, woodFloorTexture } from './textures'
 
 const LOW_WALL_H = 0.62
 
@@ -24,6 +25,7 @@ export function House({ homeId }: { homeId: number }): JSX.Element {
   const office = design === 'office'
   const commonFloor = office ? '#aeb6c0' : '#bfa07e'
   const commonWall = office ? '#dfe3e8' : '#e8dcc2'
+  const commonFloorTex = useMemo(() => (office ? carpetTexture() : woodFloorTexture()), [office])
   const residents = Object.values(agents)
     .filter((a) => a.homeId === homeId && a.roomSlot >= 0 && a.roomSlot < MAX_RESIDENTS)
     .sort((a, b) => a.roomSlot - b.roomSlot)
@@ -49,7 +51,7 @@ export function House({ homeId }: { homeId: number }): JSX.Element {
         }}
       >
         <boxGeometry args={[COMMON_W, 0.12, COMMON_D]} />
-        <meshStandardMaterial color={commonFloor} />
+        <meshStandardMaterial color={commonFloor} map={commonFloorTex} />
       </mesh>
 
       {/* south wall — always present, waist high */}

@@ -32,7 +32,8 @@ export function Lighting({
         shadow-camera-bottom={-20}
         shadow-camera-near={1}
         shadow-camera-far={50}
-        shadow-bias={-0.0004}
+        shadow-bias={-0.00025}
+        shadow-radius={3}
       />
     </>
   )

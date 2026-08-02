@@ -48,7 +48,7 @@ function KeepsakeMesh({ kind }: { kind: string }): JSX.Element {
             <Gold />
           </mesh>
           <mesh position={[0, 0.16, 0]} castShadow>
-            <cylinderGeometry args={[0.03, 0.05, 0.2, 8]} />
+            <cylinderGeometry args={[0.03, 0.05, 0.2, 10]} />
             <Gold />
           </mesh>
           <mesh position={[0, 0.3, 0]} castShadow>
