@@ -1,6 +1,7 @@
 import type { EventKind } from '@shared/events'
 import type { ActivityBucket, ActivitySummary } from './coalescer'
 import { decayMood } from './mood'
+import { pickThought } from './thoughts'
 
 /**
  * Per-agent behavior brain, stepped every frame in room-local coordinates.
@@ -52,6 +53,8 @@ export type Performance =
 
 export type Phase = 'sleeping' | 'waking' | 'idle' | 'walking' | 'performing'
 
+export type BubbleKind = 'action' | 'thought'
+
 export interface Brain {
   agentId: string
   phase: Phase
@@ -66,12 +69,19 @@ export interface Brain {
   currentAnchor?: AnchorName
   idleUntil: number
   bubble?: string
+  bubbleKind: BubbleKind
   bubbleUntil: number
   lastEventAt: number
   /** Set true while the agent's session is waiting on a permission prompt. */
   waitingPermission: boolean
   /** Subtle mood scalar in [-1,1]; decays toward 0. Shown in face/posture only. */
   mood: number
+  /** When the last idle "thought" bubble fired (thoughts.ts cooldown gate). */
+  lastThoughtAt: number
+  /** When frustration last started — feeds the thought pool's error window. */
+  recentErrorAt: number
+  /** When this agent last woke up — feeds the thought pool's long-session window. */
+  sessionStartedAt: number
 }
 
 export interface StepContext {
@@ -95,6 +105,7 @@ const ARRIVE_DIST = 0.08
 const TURN_SPEED = 10 // rad/sec toward walk direction / anchor facing
 const SLEEP_AFTER_IDLE_MS = 5 * 60 * 1000
 const BUBBLE_MS = 3200
+const THOUGHT_BUBBLE_MS = 4500
 
 const ACTIVITY_ANCHOR: Partial<Record<EventKind, { anchor: AnchorName; perf: Performance }>> = {
   file_read: { anchor: 'bookshelf', perf: 'read' },
@@ -150,16 +161,45 @@ export function createBrain(agentId: string, anchors: AnchorMap, now: number): B
     performUntil: Infinity,
     currentAnchor: 'bed',
     idleUntil: 0,
+    bubbleKind: 'action',
     bubbleUntil: 0,
     lastEventAt: 0,
     waitingPermission: false,
-    mood: 0
+    mood: 0,
+    lastThoughtAt: 0,
+    recentErrorAt: -Infinity,
+    sessionStartedAt: 0
   }
 }
 
-function setBubble(brain: Brain, text: string | undefined, now: number): void {
+function setBubble(
+  brain: Brain,
+  text: string | undefined,
+  now: number,
+  kind: BubbleKind = 'action',
+  duration = BUBBLE_MS
+): void {
   brain.bubble = text
-  brain.bubbleUntil = text ? now + BUBBLE_MS : 0
+  brain.bubbleKind = kind
+  brain.bubbleUntil = text ? now + duration : 0
+}
+
+/** Attempt an idle "thought" bubble — never over a live bubble, never while asleep. */
+function tryThought(brain: Brain, ctx: StepContext): void {
+  if (brain.phase === 'sleeping') return
+  if (brain.bubble && ctx.now < brain.bubbleUntil) return
+  const pick = pickThought({
+    now: ctx.now,
+    lastThoughtAt: brain.lastThoughtAt,
+    recentErrorAt: brain.recentErrorAt,
+    sessionStartedAt: brain.sessionStartedAt,
+    phase: brain.phase,
+    performance: brain.performance,
+    rand: Math.random
+  })
+  if (!pick) return
+  brain.lastThoughtAt = ctx.now
+  setBubble(brain, pick.text, ctx.now, 'thought', THOUGHT_BUBBLE_MS)
 }
 
 function bubbleForSummary(s: ActivitySummary): string | undefined {
@@ -191,6 +231,7 @@ function actOnSummary(brain: Brain, s: ActivitySummary, ctx: StepContext): boole
   if (s.hadError) {
     // Frustration happens in place — the work went wrong wherever they are.
     setBubble(brain, '!', ctx.now)
+    brain.recentErrorAt = ctx.now
     startPerformance(brain, 'frustrated', brain.currentAnchor, ctx.now)
     return true
   }
@@ -228,6 +269,7 @@ export function stepBrain(brain: Brain, ctx: StepContext): void {
   if (bucket.hasStickyError() && brain.performance !== 'frustrated' && brain.phase !== 'sleeping') {
     bucket.consumeError()
     setBubble(brain, '!', now)
+    brain.recentErrorAt = now
     startPerformance(brain, 'frustrated', brain.currentAnchor, now)
     return
   }
@@ -236,6 +278,7 @@ export function stepBrain(brain: Brain, ctx: StepContext): void {
     case 'sleeping': {
       if (bucket.hasActivity() || ctx.sessionActive) {
         setBubble(brain, undefined, now)
+        brain.sessionStartedAt = now
         startPerformance(brain, 'wake', 'bed', now)
         brain.phase = 'waking'
       }
@@ -265,6 +308,7 @@ export function stepBrain(brain: Brain, ctx: StepContext): void {
         startWalk(brain, 'bed', 'sleep', ctx)
         break
       }
+      tryThought(brain, ctx)
       if (Math.random() < 0.45) {
         const spots =
           ctx.putterSpots ?? (ctx.sessionActive ? ON_DUTY_SPOTS : OFF_DUTY_SPOTS)
@@ -298,6 +342,7 @@ export function stepBrain(brain: Brain, ctx: StepContext): void {
           startPerformance(brain, 'sleep', target.anchor, now)
         } else {
           startPerformance(brain, target.then, target.anchor, now)
+          if (target.then === 'putter' || target.then === 'lounge') tryThought(brain, ctx)
         }
         brain.target = undefined
         brain.routeLeft = undefined

@@ -14,7 +14,7 @@ import {
 import { SkeletonUtils } from 'three-stdlib'
 import type { AgentView } from '@shared/models'
 import { getBrain } from '@renderer/behavior/brains'
-import { stepBrain, type Brain } from '@renderer/behavior/agentFsm'
+import { stepBrain, type Brain, type BubbleKind } from '@renderer/behavior/agentFsm'
 import { bucketFor } from '@renderer/behavior/coalescer'
 import { anchorsForSlot, route, sleepPoseForSlot } from './layout'
 
@@ -71,6 +71,7 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
   const inner = useRef<Group>(null)
   const book = useRef<Mesh>(null)
   const [bubble, setBubble] = useState<string | null>(null)
+  const [bubbleKind, setBubbleKind] = useState<BubbleKind>('action')
 
   const { scene, animations } = useGLTF(ROBOT_URL)
 
@@ -177,6 +178,7 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
 
     const text = brain.bubble ?? null
     if (text !== bubble) setBubble(text)
+    if (brain.bubbleKind !== bubbleKind) setBubbleKind(brain.bubbleKind)
   })
 
   return (
@@ -194,25 +196,76 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
           <meshBasicMaterial color={agent.color} transparent opacity={0.55} />
         </mesh>
       </group>
-      {bubble && (
-        <Html position={[0, 1.9, 0]} center distanceFactor={9} zIndexRange={[10, 0]}>
-          <div
-            style={{
-              background: 'rgba(20, 16, 32, 0.88)',
-              color: '#f2ead8',
-              padding: '4px 10px',
-              borderRadius: 10,
-              fontSize: 13,
-              fontFamily: 'ui-monospace, monospace',
-              whiteSpace: 'nowrap',
-              pointerEvents: 'none',
-              border: '1px solid rgba(255,255,255,0.14)'
-            }}
-          >
-            {bubble}
-          </div>
-        </Html>
-      )}
+      {bubble &&
+        (bubbleKind === 'thought' ? (
+          <Html position={[0, 1.9, 0]} center distanceFactor={9} zIndexRange={[10, 0]}>
+            <div style={{ position: 'relative' }}>
+              <div
+                style={{
+                  background: 'rgba(240, 235, 220, 0.92)',
+                  color: '#3a2f26',
+                  padding: '5px 12px',
+                  borderRadius: 16,
+                  fontSize: 13,
+                  fontFamily: 'Georgia, serif',
+                  fontStyle: 'italic',
+                  whiteSpace: 'nowrap',
+                  pointerEvents: 'none',
+                  border: '1px solid rgba(58,47,38,0.14)'
+                }}
+              >
+                {bubble}
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  top: '100%',
+                  display: 'flex',
+                  gap: 3,
+                  marginTop: 3,
+                  pointerEvents: 'none'
+                }}
+              >
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: '50%',
+                    background: 'rgba(240, 235, 220, 0.85)'
+                  }}
+                />
+                <span
+                  style={{
+                    width: 3,
+                    height: 3,
+                    borderRadius: '50%',
+                    background: 'rgba(240, 235, 220, 0.7)',
+                    marginTop: 1
+                  }}
+                />
+              </div>
+            </div>
+          </Html>
+        ) : (
+          <Html position={[0, 1.9, 0]} center distanceFactor={9} zIndexRange={[10, 0]}>
+            <div
+              style={{
+                background: 'rgba(20, 16, 32, 0.88)',
+                color: '#f2ead8',
+                padding: '4px 10px',
+                borderRadius: 10,
+                fontSize: 13,
+                fontFamily: 'ui-monospace, monospace',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none',
+                border: '1px solid rgba(255,255,255,0.14)'
+              }}
+            >
+              {bubble}
+            </div>
+          </Html>
+        ))}
     </group>
   )
 }
