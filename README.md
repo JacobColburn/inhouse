@@ -30,6 +30,24 @@ No XP, no leaderboards. Personality lives in the artifacts:
   appear in the room, earn a dance, and get mentioned in the journal.
 - **Settings** — build and rename homes, pick each home's design, move agents
   between homes, toggle narration, point at a different transcripts folder.
+- **Wall modes** — a Sims-style Up / Cutaway / Down switch in the bottom-right
+  control cluster; walls animate to their target height instead of snapping.
+- **Thought bubbles** — between actions, agents occasionally think out loud
+  (frustration, searching, a long session, or just idle musing), in a distinct
+  italic-serif bubble style from the monospace action bubbles.
+- **Desk mess** — soda cans pile up during hacking sessions, and crumpled
+  drafts get thrown at (or past) the trash bin while typing; it all clears out
+  once the agent goes to sleep.
+- **Birds & a fuller yard** — a small flock drifts across the sky on lazy
+  arcs, and the yard now has a picket fence, a street lamp, and a few more
+  trees (including a conifer variant) scattered in.
+- **Onboarding** — an empty street shows a "Give your agents a home" card with
+  a one-click **Play a demo day** button, so there's always something alive to
+  look at before you've connected a real agent.
+- **Create-a-Resident** — customize any agent's name, color, persona (with a
+  "regenerate" button), home, and an optional head accessory, via a live
+  rotating 3D preview. A "📦 new resident" chip appears the moment a fresh
+  agent connects.
 
 ## How it works
 
@@ -43,7 +61,8 @@ your user data folder).
 ```bash
 npm install
 npm run dev        # dev app with HMR + DevPanel (fake event bursts, sim playback)
-npm test           # vitest: parser, coalescer, FSM, routing, digester, tailer
+npm test           # vitest: parser, coalescer, FSM, routing, digester, tailer,
+                    #   wall modes, thought bubbles, desk mess
 npm run package    # Windows NSIS installer into dist/
 ```
 
