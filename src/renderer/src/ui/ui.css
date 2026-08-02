@@ -1,0 +1,45 @@
+.ih-panel {
+  background: rgba(18, 14, 30, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.ih-card {
+  background: rgba(18, 14, 30, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: #ece6d9;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.ih-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ece6d9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: system-ui, sans-serif;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.ih-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.ih-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ih-btn:disabled:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}

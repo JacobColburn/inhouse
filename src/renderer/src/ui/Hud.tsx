@@ -3,6 +3,7 @@ import { useWorldStore } from '@renderer/state/worldStore'
 import { allBrains } from '@renderer/behavior/brains'
 import { expressionFor, type Expression } from '@renderer/behavior/mood'
 import { GIFT_CATALOG } from '@shared/keepsakes'
+import { CARD, TEXT_MUTED } from './theme'
 
 const EXPR_GLYPH: Record<Expression, string> = {
   happy: '^‿^',
@@ -88,14 +89,12 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
                 void window.termispoof?.renameAgent?.(a.id, name)
               }}
               title="click: focus room · double-click: rename"
+              className="ih-card"
               style={{
-                background: 'rgba(18, 14, 30, 0.82)',
+                ...CARD,
                 border: `1px solid ${focusSlot === a.roomSlot ? a.color : 'rgba(255,255,255,0.12)'}`,
-                borderRadius: 12,
-                padding: '8px 12px',
                 minWidth: 170,
-                cursor: 'pointer',
-                color: '#ece6d9'
+                cursor: 'pointer'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -124,7 +123,7 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
                   {EXPR_GLYPH[info?.expr ?? 'neutral']}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: '#9a92ab', marginTop: 3 }}>
+              <div style={{ fontSize: 11, color: TEXT_MUTED, marginTop: 3 }}>
                 {statusText(info?.phase, a.activeSessions)}
                 {a.model ? ` · ${a.model.replace(/^claude-/, '')}` : ''}
                 {canGift && (
@@ -153,18 +152,16 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
                       <button
                         key={g.item}
                         disabled={owned}
+                        className="ih-btn"
                         onClick={() => {
                           void window.termispoof?.giveGift?.(a.id, g.item)
                           setGiftingFor(null)
                         }}
                         style={{
-                          background: 'rgba(255,255,255,0.08)',
-                          color: owned ? '#6a6480' : '#ece6d9',
-                          border: '1px solid rgba(255,255,255,0.16)',
+                          color: owned ? '#6a6480' : undefined,
                           borderRadius: 6,
                           padding: '2px 8px',
-                          fontSize: 11,
-                          cursor: owned ? 'default' : 'pointer'
+                          fontSize: 11
                         }}
                       >
                         {g.label}

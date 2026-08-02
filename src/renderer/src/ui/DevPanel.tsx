@@ -2,6 +2,7 @@ import { useState, type JSX } from 'react'
 import type { AgentEvent, EventKind } from '@shared/events'
 import { handleEvent } from '@renderer/state/ingestClient'
 import { useWorldStore } from '@renderer/state/worldStore'
+import { PANEL } from './theme'
 
 /**
  * Dev-only harness: inject fake event bursts through the exact same path
@@ -47,13 +48,9 @@ function burst(agentId: string, kind: EventKind, count: number): void {
 }
 
 const BTN: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.08)',
-  color: '#e8e2d5',
-  border: '1px solid rgba(255,255,255,0.16)',
   borderRadius: 6,
   padding: '3px 8px',
   fontSize: 11,
-  cursor: 'pointer',
   fontFamily: 'ui-monospace, monospace'
 }
 
@@ -69,6 +66,7 @@ export function DevPanel(): JSX.Element | null {
   if (!open) {
     return (
       <button
+        className="ih-btn"
         onClick={() => setOpen(true)}
         style={{
           ...BTN,
@@ -76,7 +74,6 @@ export function DevPanel(): JSX.Element | null {
           top: 10,
           left: 10,
           zIndex: 20,
-          background: 'rgba(18, 14, 30, 0.7)',
           opacity: 0.7
         }}
         title="Developer event harness"
@@ -92,9 +89,7 @@ export function DevPanel(): JSX.Element | null {
         position: 'fixed',
         top: 10,
         left: 10,
-        background: 'rgba(18, 14, 30, 0.85)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: 10,
+        ...PANEL,
         padding: 10,
         display: 'flex',
         flexDirection: 'column',
@@ -112,6 +107,7 @@ export function DevPanel(): JSX.Element | null {
       <select
         value={active}
         onChange={(e) => setSel(e.target.value)}
+        className="ih-btn"
         style={{ ...BTN, padding: '3px 4px' }}
       >
         {ids.map((id) => (
@@ -121,52 +117,54 @@ export function DevPanel(): JSX.Element | null {
         ))}
       </select>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-        <button style={BTN} onClick={() => burst(active, 'file_read', 50)}>
+        <button className="ih-btn" style={BTN} onClick={() => burst(active, 'file_read', 50)}>
           50 reads
         </button>
-        <button style={BTN} onClick={() => burst(active, 'file_edit', 12)}>
+        <button className="ih-btn" style={BTN} onClick={() => burst(active, 'file_edit', 12)}>
           write streak
         </button>
-        <button style={BTN} onClick={() => burst(active, 'command_run', 8)}>
+        <button className="ih-btn" style={BTN} onClick={() => burst(active, 'command_run', 8)}>
           commands
         </button>
-        <button style={BTN} onClick={() => burst(active, 'search', 15)}>
+        <button className="ih-btn" style={BTN} onClick={() => burst(active, 'search', 15)}>
           search
         </button>
-        <button style={BTN} onClick={() => burst(active, 'web_fetch', 4)}>
+        <button className="ih-btn" style={BTN} onClick={() => burst(active, 'web_fetch', 4)}>
           web
         </button>
-        <button style={BTN} onClick={() => emit(active, 'error', { isError: true })}>
+        <button className="ih-btn" style={BTN} onClick={() => emit(active, 'error', { isError: true })}>
           error
         </button>
-        <button style={BTN} onClick={() => emit(active, 'permission_wait')}>
+        <button className="ih-btn" style={BTN} onClick={() => emit(active, 'permission_wait')}>
           permission
         </button>
-        <button style={BTN} onClick={() => emit(active, 'session_start')}>
+        <button className="ih-btn" style={BTN} onClick={() => emit(active, 'session_start')}>
           start session
         </button>
-        <button style={BTN} onClick={() => emit(active, 'session_end')}>
+        <button className="ih-btn" style={BTN} onClick={() => emit(active, 'session_end')}>
           end session
         </button>
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
         <button
+          className="ih-btn"
           style={{ ...BTN, flex: 1 }}
           onClick={() => void window.termispoof?.simControl?.('play')}
         >
           ▶ play demo
         </button>
         <button
+          className="ih-btn"
           style={{ ...BTN, flex: 1 }}
           onClick={() => void window.termispoof?.simControl?.('stop')}
         >
           ■ stop
         </button>
       </div>
-      <button style={BTN} onClick={() => void window.termispoof?.narrateNow?.()}>
+      <button className="ih-btn" style={BTN} onClick={() => void window.termispoof?.narrateNow?.()}>
         ✎ narrate open sessions now
       </button>
-      <button style={BTN} onClick={() => void window.termispoof?.deliverMailNow?.()}>
+      <button className="ih-btn" style={BTN} onClick={() => void window.termispoof?.deliverMailNow?.()}>
         ✉ deliver mail now
       </button>
     </div>

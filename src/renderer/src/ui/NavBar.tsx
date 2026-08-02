@@ -1,16 +1,6 @@
 import type { JSX } from 'react'
 import { useWorldStore } from '@renderer/state/worldStore'
-
-const BTN: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.08)',
-  color: '#ece6d9',
-  border: '1px solid rgba(255,255,255,0.16)',
-  borderRadius: 8,
-  padding: '5px 12px',
-  fontSize: 12.5,
-  cursor: 'pointer',
-  fontFamily: 'system-ui, sans-serif'
-}
+import { PANEL, TEXT_SECONDARY } from './theme'
 
 export function NavBar(): JSX.Element {
   const view = useWorldStore((s) => s.view)
@@ -31,9 +21,7 @@ export function NavBar(): JSX.Element {
         alignItems: 'center',
         gap: 8,
         zIndex: 30,
-        background: 'rgba(18, 14, 30, 0.82)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: 12,
+        ...PANEL,
         padding: '6px 10px'
       }}
     >
@@ -52,20 +40,19 @@ export function NavBar(): JSX.Element {
         ⌂ inhouse
       </span>
       {view.type !== 'street' && (
-        <button style={BTN} onClick={() => setView({ type: 'street' })}>
+        <button className="ih-btn" onClick={() => setView({ type: 'street' })}>
           ← Street
         </button>
       )}
       {homeName && (
-        <span style={{ color: '#c3bbd6', fontSize: 13, fontFamily: 'Georgia, serif' }}>
+        <span style={{ color: TEXT_SECONDARY, fontSize: 13, fontFamily: 'Georgia, serif' }}>
           {homeName}
         </span>
       )}
       <button
+        className="ih-btn"
         style={{
-          ...BTN,
-          background:
-            view.type === 'settings' ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)'
+          background: view.type === 'settings' ? 'rgba(255,255,255,0.18)' : undefined
         }}
         onClick={() =>
           setView(view.type === 'settings' ? { type: 'street' } : { type: 'settings' })

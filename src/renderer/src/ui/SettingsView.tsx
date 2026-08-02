@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
 import { ROOMS_PER_HOME } from '@shared/models'
 import { useWorldStore } from '@renderer/state/worldStore'
+import { INPUT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY } from './theme'
 
 /**
  * Settings: manage the street (create/rename homes), move agents between
@@ -13,22 +14,6 @@ const PANEL: React.CSSProperties = {
   borderRadius: 14,
   padding: '18px 22px',
   marginBottom: 18
-}
-
-const INPUT: React.CSSProperties = {
-  background: 'rgba(0,0,0,0.3)',
-  color: '#ece6d9',
-  border: '1px solid rgba(255,255,255,0.16)',
-  borderRadius: 8,
-  padding: '6px 10px',
-  fontSize: 13,
-  fontFamily: 'inherit'
-}
-
-const BTN: React.CSSProperties = {
-  ...INPUT,
-  cursor: 'pointer',
-  background: 'rgba(255,255,255,0.09)'
 }
 
 export function SettingsView(): JSX.Element {
@@ -61,7 +46,7 @@ export function SettingsView(): JSX.Element {
         inset: 0,
         overflowY: 'auto',
         background: 'linear-gradient(#241d3a, #322847)',
-        color: '#ece6d9',
+        color: TEXT_PRIMARY,
         fontFamily: 'system-ui, sans-serif',
         padding: '70px 0 40px'
       }}
@@ -73,7 +58,7 @@ export function SettingsView(): JSX.Element {
 
         {/* ---- the street ---- */}
         <div style={PANEL}>
-          <h2 style={{ fontSize: 15, marginBottom: 12, color: '#c3bbd6' }}>The street</h2>
+          <h2 style={{ fontSize: 15, marginBottom: 12, color: TEXT_SECONDARY }}>The street</h2>
           {homeList.map((h) => (
             <div
               key={h.id}
@@ -97,7 +82,7 @@ export function SettingsView(): JSX.Element {
                 <option value="home">🏠 Home</option>
                 <option value="office">🏢 Office</option>
               </select>
-              <span style={{ fontSize: 12, color: '#9a92ab', width: 90 }}>
+              <span style={{ fontSize: 12, color: TEXT_MUTED, width: 90 }}>
                 {roomsUsed(h.id)}/{ROOMS_PER_HOME} rooms
               </span>
             </div>
@@ -118,7 +103,7 @@ export function SettingsView(): JSX.Element {
               <option value="office">🏢 Office</option>
             </select>
             <button
-              style={BTN}
+              className="ih-btn"
               onClick={() => {
                 if (!newHomeName.trim()) return
                 void bridge?.createHome?.(newHomeName.trim(), newHomeDesign)
@@ -132,12 +117,12 @@ export function SettingsView(): JSX.Element {
 
         {/* ---- residents ---- */}
         <div style={PANEL}>
-          <h2 style={{ fontSize: 15, marginBottom: 4, color: '#c3bbd6' }}>Residents</h2>
-          <div style={{ fontSize: 12, color: '#9a92ab', marginBottom: 12 }}>
+          <h2 style={{ fontSize: 15, marginBottom: 4, color: TEXT_SECONDARY }}>Residents</h2>
+          <div style={{ fontSize: 12, color: TEXT_MUTED, marginBottom: 12 }}>
             Agents are discovered from your real Claude Code projects. Choose who lives where.
           </div>
           {agentList.length === 0 && (
-            <div style={{ fontSize: 13, fontStyle: 'italic', color: '#9a92ab' }}>
+            <div style={{ fontSize: 13, fontStyle: 'italic', color: TEXT_MUTED }}>
               No agents discovered yet — run Claude Code in any project and its agent will
               show up here.
             </div>
@@ -163,7 +148,7 @@ export function SettingsView(): JSX.Element {
                 style={{
                   flex: 1,
                   fontSize: 11,
-                  color: '#9a92ab',
+                  color: TEXT_MUTED,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
@@ -198,7 +183,7 @@ export function SettingsView(): JSX.Element {
 
         {/* ---- preferences ---- */}
         <div style={PANEL}>
-          <h2 style={{ fontSize: 15, marginBottom: 12, color: '#c3bbd6' }}>Preferences</h2>
+          <h2 style={{ fontSize: 15, marginBottom: 12, color: TEXT_SECONDARY }}>Preferences</h2>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
             <input
               type="checkbox"
@@ -216,7 +201,7 @@ export function SettingsView(): JSX.Element {
             defaultValue={settings['watchDir'] ?? ''}
             onBlur={(e) => updateSetting('watchDir', e.target.value.trim())}
           />
-          <div style={{ fontSize: 11, color: '#9a92ab', marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: TEXT_MUTED, marginTop: 6 }}>
             Restart Inhouse to apply a changed folder.
           </div>
         </div>
