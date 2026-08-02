@@ -12,6 +12,7 @@ import { LiveScreen } from './LiveScreen'
 import { BulletinBoard, JournalBook, WaterCooler, Whiteboard, WindowFrame } from './props'
 import { carpetTexture, plasterTexture, woodFloorTexture } from './textures'
 import { AnimatedWall, WallDecor } from './walls'
+import { Mess } from './Mess'
 
 const HALF = ROOM_SIZE / 2
 const DOOR_SEG = (ROOM_SIZE - DOOR_W) / 2
@@ -150,6 +151,7 @@ export function Room({
         </mesh>
       )}
       <Prop name="chairDesk" position={[0.9, 0, -1.7]} rotation={[0, Math.PI, 0]} scale={2} />
+      <Mess agentId={agent.id} />
 
       {/* wall decor: cork board at home, whiteboard at the office */}
       <WallDecor

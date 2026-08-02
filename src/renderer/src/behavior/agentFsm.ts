@@ -82,6 +82,12 @@ export interface Brain {
   recentErrorAt: number
   /** When this agent last woke up — feeds the thought pool's long-session window. */
   sessionStartedAt: number
+  /**
+   * A brief animation override, set/cleared by AgentCharacter in response to
+   * mess.ts (e.g. throwing paper at the bin). The FSM never reads or writes
+   * this — it only exists so clipFor can override the clip for a moment.
+   */
+  gesture?: { name: string; until: number }
 }
 
 export interface StepContext {

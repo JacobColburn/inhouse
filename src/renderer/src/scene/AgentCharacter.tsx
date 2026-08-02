@@ -16,6 +16,8 @@ import type { AgentView } from '@shared/models'
 import { getBrain } from '@renderer/behavior/brains'
 import { stepBrain, type Brain, type BubbleKind } from '@renderer/behavior/agentFsm'
 import { bucketFor } from '@renderer/behavior/coalescer'
+import { stepMess } from '@renderer/behavior/mess'
+import { useWorldStore } from '@renderer/state/worldStore'
 import { anchorsForSlot, route, sleepPoseForSlot } from './layout'
 
 /**
@@ -32,7 +34,10 @@ const CLIP = (name: string): string => `RobotArmature|Robot_${name}`
 const CLAMPED = new Set([CLIP('Death'), CLIP('Sitting'), CLIP('Standing')])
 
 /** Which animation clip a brain state wants. */
-function clipFor(brain: Brain): string {
+function clipFor(brain: Brain, now: number): string {
+  // A brief gesture (e.g. throwing paper at the bin) overrides the clip only —
+  // phase and target keep going untouched underneath it.
+  if (brain.gesture && now < brain.gesture.until) return CLIP('Punch')
   if (brain.phase === 'sleeping') return CLIP('Death') // flat on the mattress = deep sleep
   if (brain.phase === 'walking') return CLIP('Walking')
   if (brain.phase === 'waking') return CLIP('Standing')
@@ -123,6 +128,7 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
 
   const anchors = useMemo(() => anchorsForSlot(agent.roomSlot), [agent.roomSlot])
   const sleepPose = useMemo(() => sleepPoseForSlot(agent.roomSlot), [agent.roomSlot])
+  const lastMessAt = useRef(0)
 
   useFrame((_, dt) => {
     const brain = getBrain(agent.id, agent.roomSlot)
@@ -135,6 +141,25 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
       route,
       sessionActive: agent.activeSessions > 0
     })
+
+    // --- ephemeral mess (FSM stays ignorant of this entirely) ---
+    const store = useWorldStore.getState()
+    const messResult = stepMess(
+      { items: store.mess[agent.id] ?? [], lastMessAt: lastMessAt.current },
+      {
+        now,
+        phase: brain.phase,
+        performance: brain.performance,
+        sessionActive: agent.activeSessions > 0,
+        rand: Math.random
+      }
+    )
+    if (messResult.clear && (store.mess[agent.id]?.length ?? 0) > 0) store.clearMess(agent.id)
+    if (messResult.spawn) {
+      lastMessAt.current = messResult.spawn.spawnedAt
+      store.addMess(agent.id, messResult.spawn)
+      if (messResult.throwGesture) brain.gesture = { name: 'throw', until: now + 900 }
+    }
 
     const g = root.current
     const inn = inner.current
@@ -159,14 +184,20 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
     inn.rotation.x = 0
 
     // --- animation ---
-    const clip = clipFor(brain)
+    const clip = clipFor(brain, now)
     if (clip !== currentClip.current && actions[clip]) {
+      const wasGesturing = currentClip.current === CLIP('Punch')
       actions[currentClip.current]?.fadeOut(0.22)
       const next = actions[clip]!
       next.reset()
       if (CLAMPED.has(clip)) {
         next.setLoop(LoopOnce, 1)
         next.clampWhenFinished = true
+      }
+      // coming back from a gesture into Sitting: skip straight to the seated
+      // pose instead of replaying the sit-down animation from the start
+      if (clip === CLIP('Sitting') && wasGesturing) {
+        next.time = next.getClip().duration
       }
       next.fadeIn(0.22).play()
       currentClip.current = clip

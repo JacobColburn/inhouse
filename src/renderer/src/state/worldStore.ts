@@ -3,6 +3,7 @@ import type { AgentView, Home, RoomTraces } from '@shared/models'
 import { ROOMS_PER_HOME } from '@shared/models'
 import type { Keepsake } from '@shared/keepsakes'
 import type { WallMode } from '@renderer/scene/layout'
+import type { MessItem } from '@renderer/behavior/mess'
 
 export type AppView =
   | { type: 'street' }
@@ -47,6 +48,10 @@ interface WorldState {
   /** Sims-style wall visibility for the home view. */
   wallMode: WallMode
   setWallMode: (mode: WallMode) => void
+  /** Ephemeral desk mess per agent — cans and crumpled paper. */
+  mess: Record<string, MessItem[]>
+  addMess: (agentId: string, item: MessItem) => void
+  clearMess: (agentId: string) => void
   upsertAgent: (agent: AgentView) => void
   patchAgent: (id: string, patch: Partial<AgentView>) => void
   setTraces: (traces: RoomTraces) => void
@@ -80,6 +85,10 @@ export const useWorldStore = create<WorldState>((set) => ({
   overlay: null,
   wallMode: 'cutaway',
   setWallMode: (mode) => set({ wallMode: mode }),
+  mess: {},
+  addMess: (agentId, item) =>
+    set((s) => ({ mess: { ...s.mess, [agentId]: [...(s.mess[agentId] ?? []), item] } })),
+  clearMess: (agentId) => set((s) => ({ mess: { ...s.mess, [agentId]: [] } })),
 
   upsertAgent: (agent) =>
     set((s) => {
