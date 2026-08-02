@@ -52,6 +52,9 @@ interface WorldState {
   mess: Record<string, MessItem[]>
   addMess: (agentId: string, item: MessItem) => void
   clearMess: (agentId: string) => void
+  /** True while the bundled demo-day sim script is running. */
+  demoPlaying: boolean
+  setDemoPlaying: (playing: boolean) => void
   upsertAgent: (agent: AgentView) => void
   patchAgent: (id: string, patch: Partial<AgentView>) => void
   setTraces: (traces: RoomTraces) => void
@@ -89,6 +92,8 @@ export const useWorldStore = create<WorldState>((set) => ({
   addMess: (agentId, item) =>
     set((s) => ({ mess: { ...s.mess, [agentId]: [...(s.mess[agentId] ?? []), item] } })),
   clearMess: (agentId) => set((s) => ({ mess: { ...s.mess, [agentId]: [] } })),
+  demoPlaying: false,
+  setDemoPlaying: (playing) => set({ demoPlaying: playing }),
 
   upsertAgent: (agent) =>
     set((s) => {
@@ -162,6 +167,18 @@ export const useWorldStore = create<WorldState>((set) => ({
   setHomes: (homes) =>
     set({ homes: Object.fromEntries(homes.map((h) => [h.id, h])) })
 }))
+
+/** Play <-> Stop the bundled demo-day sim script; shared by the empty-state card and Settings. */
+export async function toggleDemoDay(): Promise<void> {
+  const store = useWorldStore.getState()
+  if (store.demoPlaying) {
+    await window.termispoof?.simControl?.('stop')
+    store.setDemoPlaying(false)
+  } else {
+    await window.termispoof?.simControl?.('play')
+    store.setDemoPlaying(true)
+  }
+}
 
 /** First unoccupied room slot in a home, or -1 if that home is full. */
 export function nextFreeSlot(agents: Record<string, AgentView>, homeId: number): number {

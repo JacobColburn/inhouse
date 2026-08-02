@@ -1,7 +1,9 @@
 import { useEffect, useState, type JSX } from 'react'
 import { ROOMS_PER_HOME } from '@shared/models'
-import { useWorldStore } from '@renderer/state/worldStore'
+import { toggleDemoDay, useWorldStore } from '@renderer/state/worldStore'
 import { INPUT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY } from './theme'
+
+const DEFAULT_WATCH_DIR = '~/.claude/projects'
 
 /**
  * Settings: manage the street (create/rename homes), move agents between
@@ -19,6 +21,7 @@ const PANEL: React.CSSProperties = {
 export function SettingsView(): JSX.Element {
   const homes = useWorldStore((s) => s.homes)
   const agents = useWorldStore((s) => s.agents)
+  const demoPlaying = useWorldStore((s) => s.demoPlaying)
   const [newHomeName, setNewHomeName] = useState('')
   const [newHomeDesign, setNewHomeDesign] = useState<'home' | 'office'>('home')
   const [settings, setSettings] = useState<Record<string, string>>({})
@@ -55,6 +58,38 @@ export function SettingsView(): JSX.Element {
         <h1 style={{ fontFamily: 'Georgia, serif', fontSize: 26, marginBottom: 20 }}>
           Settings
         </h1>
+
+        {/* ---- connect agents ---- */}
+        <div style={PANEL}>
+          <h2 style={{ fontSize: 15, marginBottom: 12, color: TEXT_SECONDARY }}>
+            Connect agents
+          </h2>
+          <ol style={{ fontSize: 13, lineHeight: 1.7, paddingLeft: 18, marginBottom: 14 }}>
+            <li>Point Inhouse at the folder your Claude Code projects live in.</li>
+            <li>
+              Run <code>claude</code> in any project on your machine.
+            </li>
+            <li>That agent&rsquo;s robot moves in automatically — no extra setup.</li>
+          </ol>
+          <div style={{ fontSize: 12, color: TEXT_MUTED, marginBottom: 14 }}>
+            Watching:{' '}
+            <span style={{ color: TEXT_PRIMARY }}>
+              {settings['watchDir'] || DEFAULT_WATCH_DIR}
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontSize: 13 }}>
+              {agentList.length} agent{agentList.length === 1 ? '' : 's'} detected
+            </span>
+            <button
+              className="ih-btn"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => void toggleDemoDay()}
+            >
+              {demoPlaying ? '■ Stop demo' : '▶ Play a demo day'}
+            </button>
+          </div>
+        </div>
 
         {/* ---- the street ---- */}
         <div style={PANEL}>

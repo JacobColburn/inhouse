@@ -13,6 +13,7 @@ import { Hud } from './ui/Hud'
 import { Overlays } from './ui/Overlays'
 import { SettingsView } from './ui/SettingsView'
 import { DevPanel } from './ui/DevPanel'
+import { EmptyState } from './ui/EmptyState'
 import { useWorldStore } from './state/worldStore'
 import { connectToMain } from './state/ingestClient'
 
@@ -137,7 +138,9 @@ function SceneFrame({
 
 export default function App(): JSX.Element {
   const view = useWorldStore((s) => s.view)
+  const agents = useWorldStore((s) => s.agents)
   const [safeMode, setSafeMode] = useState(false)
+  const noResidents = Object.keys(agents).length === 0
 
   useEffect(() => {
     const disconnect = connectToMain()
@@ -160,9 +163,12 @@ export default function App(): JSX.Element {
   return (
     <div style={{ width: '100%', height: '100%' }}>
       {view.type === 'street' && (
-        <SceneFrame frameKey="street" safeMode={safeMode} onCrash={() => setSafeMode(true)}>
-          <StreetScene />
-        </SceneFrame>
+        <>
+          <SceneFrame frameKey="street" safeMode={safeMode} onCrash={() => setSafeMode(true)}>
+            <StreetScene />
+          </SceneFrame>
+          {noResidents && <EmptyState />}
+        </>
       )}
       {view.type === 'home' && (
         <>
