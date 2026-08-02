@@ -14,6 +14,7 @@ import { Overlays } from './ui/Overlays'
 import { SettingsView } from './ui/SettingsView'
 import { DevPanel } from './ui/DevPanel'
 import { EmptyState } from './ui/EmptyState'
+import { ResidentModal } from './ui/ResidentModal'
 import { useWorldStore } from './state/worldStore'
 import { connectToMain } from './state/ingestClient'
 
@@ -186,6 +187,7 @@ export default function App(): JSX.Element {
         </>
       )}
       {view.type === 'settings' && <SettingsView />}
+      <ResidentModal />
       <NavBar />
     </div>
   )

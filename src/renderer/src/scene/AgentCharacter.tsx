@@ -2,16 +2,14 @@ import { useFrame } from '@react-three/fiber'
 import { Html, useAnimations, useGLTF } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
-  Box3,
-  Color,
+  CylinderGeometry,
+  Group,
   LoopOnce,
   Mesh,
-  SkinnedMesh,
-  Vector3,
-  type Group,
-  type MeshStandardMaterial
+  MeshStandardMaterial,
+  SphereGeometry,
+  type Object3D
 } from 'three'
-import { SkeletonUtils } from 'three-stdlib'
 import type { AgentView } from '@shared/models'
 import { getBrain } from '@renderer/behavior/brains'
 import { stepBrain, type Brain, type BubbleKind } from '@renderer/behavior/agentFsm'
@@ -19,6 +17,7 @@ import { bucketFor } from '@renderer/behavior/coalescer'
 import { stepMess } from '@renderer/behavior/mess'
 import { useWorldStore } from '@renderer/state/worldStore'
 import { anchorsForSlot, route, sleepPoseForSlot } from './layout'
+import { ROBOT_URL, tintedRobotClone } from './robot'
 
 /**
  * The resident character: the Quaternius animated robot (CC0), skeleton-
@@ -26,8 +25,44 @@ import { anchorsForSlot, route, sleepPoseForSlot } from './layout'
  * agent recognizable at a glance.
  */
 
-const ROBOT_URL = 'models/characters/robot.glb'
 const CHAR_HEIGHT = 1.45
+const HEAD_BONE_NAME = 'Head'
+
+/** A small antenna: a thin mast with an emissive ball tip. */
+function buildAntenna(): Object3D {
+  const group = new Group()
+  const mast = new Mesh(
+    new CylinderGeometry(0.006, 0.008, 0.09, 6),
+    new MeshStandardMaterial({ color: '#6d7a8a' })
+  )
+  mast.position.set(0, 0.16, 0)
+  const tip = new Mesh(
+    new SphereGeometry(0.016, 8, 6),
+    new MeshStandardMaterial({ color: '#ffd27a', emissive: '#ffb347', emissiveIntensity: 0.8 })
+  )
+  tip.position.set(0, 0.21, 0)
+  group.add(mast, tip)
+  return group
+}
+
+/** A small rounded cap sitting on top of the head. */
+function buildCap(): Object3D {
+  const group = new Group()
+  const cap = new Mesh(
+    new SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new MeshStandardMaterial({ color: '#c94f4f', flatShading: true })
+  )
+  cap.position.set(0, 0.1, 0)
+  group.add(cap)
+  return group
+}
+
+function buildAccessory(kind: string | undefined): Object3D | null {
+  if (kind === 'antenna') return buildAntenna()
+  if (kind === 'cap') return buildCap()
+  return null
+}
+
 const CLIP = (name: string): string => `RobotArmature|Robot_${name}`
 
 /** Clips that play once and hold their final pose. */
@@ -80,36 +115,24 @@ export function AgentCharacter({ agent }: { agent: AgentView }): JSX.Element {
 
   const { scene, animations } = useGLTF(ROBOT_URL)
 
-  const model = useMemo(() => {
-    // SkeletonUtils.clone is required for skinned meshes
-    const clone = SkeletonUtils.clone(scene)
-    clone.traverse((o) => {
-      if (o instanceof Mesh || o instanceof SkinnedMesh) {
-        o.castShadow = true
-        o.receiveShadow = true
-        // tint the robot's accent panels to the agent's color
-        const mats = Array.isArray(o.material) ? o.material : [o.material]
-        o.material = (() => {
-          const cloned = mats.map((m) => {
-            const mat = m as MeshStandardMaterial
-            if (mat.name !== 'Main') return mat
-            const tinted = mat.clone()
-            tinted.color = new Color(agent.color)
-            return tinted
-          })
-          return Array.isArray(o.material) ? cloned : cloned[0]
-        })()
-      }
-    })
-    // normalize to a consistent height, feet on y=0
-    const box = new Box3().setFromObject(clone)
-    const size = new Vector3()
-    box.getSize(size)
-    const s = size.y > 0 ? CHAR_HEIGHT / size.y : 1
-    clone.scale.setScalar(s)
-    clone.position.y = -box.min.y * s
-    return clone
-  }, [scene, agent.color])
+  const model = useMemo(
+    () => tintedRobotClone(scene, agent.color, CHAR_HEIGHT),
+    [scene, agent.color]
+  )
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      const names: string[] = []
+      model.traverse((o) => names.push(o.name))
+      console.debug(`[inhouse] ${agent.id} robot node names:`, names)
+    }
+    const headBone = model.getObjectByName(HEAD_BONE_NAME)
+    const accessory = headBone ? buildAccessory(agent.accessory) : null
+    if (headBone && accessory) headBone.add(accessory)
+    return () => {
+      if (headBone && accessory) headBone.remove(accessory)
+    }
+  }, [model, agent.id, agent.accessory])
 
   const { actions, mixer } = useAnimations(animations, root)
   const currentClip = useRef('')

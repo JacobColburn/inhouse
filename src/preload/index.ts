@@ -2,11 +2,13 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { AgentEvent } from '@shared/events'
 import type {
+  AgentPatch,
   AgentView,
   BoardPin,
   Home,
   JournalEntry,
   Letter,
+  Persona,
   RoomTraces,
   WorldSnapshot
 } from '@shared/models'
@@ -82,6 +84,12 @@ const api = {
   },
   setSetting(key: string, value: string): Promise<void> {
     return ipcRenderer.invoke(IPC.setSetting, key, value)
+  },
+  updateAgent(agentId: string, patch: AgentPatch): Promise<void> {
+    return ipcRenderer.invoke(IPC.updateAgent, agentId, patch)
+  },
+  regeneratePersona(agentId: string): Promise<Persona | null> {
+    return ipcRenderer.invoke(IPC.regeneratePersona, agentId)
   }
 }
 

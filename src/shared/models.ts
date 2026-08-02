@@ -33,6 +33,15 @@ export interface AgentView {
   /** Number of currently-active sessions (0 = asleep/away). */
   activeSessions: number
   persona?: Persona
+  /** Optional cosmetic head attachment; 'none' or unset = no accessory. */
+  accessory?: string
+}
+
+export interface AgentPatch {
+  name?: string
+  color?: string
+  persona?: Persona
+  accessory?: string
 }
 
 export interface JournalEntry {

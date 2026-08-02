@@ -6,6 +6,8 @@ export function NavBar(): JSX.Element {
   const view = useWorldStore((s) => s.view)
   const homes = useWorldStore((s) => s.homes)
   const setView = useWorldStore((s) => s.setView)
+  const newResidentId = useWorldStore((s) => s.newResidentId)
+  const openResidentModal = useWorldStore((s) => s.openResidentModal)
 
   const homeName =
     view.type === 'home' ? homes[view.homeId]?.name ?? 'Home' : null
@@ -60,6 +62,16 @@ export function NavBar(): JSX.Element {
       >
         ⚙ Settings
       </button>
+      {newResidentId && (
+        <button
+          className="ih-btn"
+          style={{ background: 'rgba(255,200,120,0.22)' }}
+          onClick={() => openResidentModal(newResidentId)}
+          title="A new agent just moved in — customize them"
+        >
+          📦 new resident
+        </button>
+      )}
     </div>
   )
 }

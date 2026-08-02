@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'path'
 import { IPC } from '@shared/ipc'
 import type { AgentEvent } from '@shared/events'
-import type { WorldSnapshot } from '@shared/models'
+import type { AgentPatch, WorldSnapshot } from '@shared/models'
 import { TranscriptTailer } from './ingest/transcriptTailer'
 import { SimPlayer } from './sim/simPlayer'
 import { getDb, closeDb } from './store/db'
@@ -168,6 +168,17 @@ app.whenReady().then(() => {
 
   ipcMain.handle(IPC.renameAgent, (_e, agentId: string, name: string) => {
     registry.rename(agentId, name)
+  })
+
+  ipcMain.handle(IPC.updateAgent, (_e, agentId: string, patch: AgentPatch) => {
+    registry.update(agentId, patch)
+  })
+
+  ipcMain.handle(IPC.regeneratePersona, async (_e, agentId: string) => {
+    const agent = registry.get(agentId)
+    if (!agent) return null
+    await narrator.seedPersona(agentId, agent.name, agent.projectDir)
+    return registry.get(agentId)?.persona ?? null
   })
 
   // Dev helper: narrate whatever sessions are currently tracked, right now.

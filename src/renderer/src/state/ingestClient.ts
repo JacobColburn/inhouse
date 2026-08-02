@@ -17,6 +17,9 @@ const PALETTE = ['#e8a87c', '#7fb3d5', '#a3c9a8', '#c9a0dc', '#e5c07b', '#d58a8a
 const sessionsByAgent = new Map<string, Map<string, number>>()
 const SESSION_STALE_MS = 5 * 60 * 1000
 
+/** Agent ids we've already hydrated/announced — a real newcomer is one NOT in here yet. */
+const knownAgentIds = new Set<string>()
+
 function colorFor(seed: string): string {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
@@ -123,7 +126,12 @@ export function connectToMain(): () => void {
   const store = useWorldStore.getState()
   const subs = [
     bridge.onAgentEvent(handleEvent),
-    bridge.onAgentUpserted((agent) => useWorldStore.getState().upsertAgent(agent)),
+    bridge.onAgentUpserted((agent) => {
+      const isNewcomer = !knownAgentIds.has(agent.id)
+      knownAgentIds.add(agent.id)
+      useWorldStore.getState().upsertAgent(agent)
+      if (isNewcomer) useWorldStore.getState().setNewResident(agent.id)
+    }),
     bridge.onTracesUpdated((t) => useWorldStore.getState().setTraces(t)),
     bridge.onJournalAdded((entry) => useWorldStore.getState().noteJournalAdded(entry.agentId)),
     bridge.onPinAdded((pin) => {
@@ -143,7 +151,10 @@ export function connectToMain(): () => void {
 
   void bridge.getSnapshot().then(async (snapshot) => {
     store.setHomes(snapshot.homes ?? [])
-    for (const agent of snapshot.agents) store.upsertAgent(agent)
+    for (const agent of snapshot.agents) {
+      knownAgentIds.add(agent.id)
+      store.upsertAgent(agent)
+    }
     for (const t of snapshot.traces) store.setTraces(t)
     for (const agent of snapshot.agents) {
       const [journal, pins, keeps] = await Promise.all([

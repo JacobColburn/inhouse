@@ -47,5 +47,9 @@ export const IPC = {
   /** renderer -> main (invoke): all settings as Record<string,string> */
   getSettings: 'termispoof:get-settings',
   /** renderer -> main (invoke): set one setting */
-  setSetting: 'termispoof:set-setting'
+  setSetting: 'termispoof:set-setting',
+  /** renderer -> main (invoke): patch an agent's name/color/persona/accessory */
+  updateAgent: 'termispoof:update-agent',
+  /** renderer -> main (invoke): reroll an agent's persona, returns the new Persona */
+  regeneratePersona: 'termispoof:regenerate-persona'
 } as const

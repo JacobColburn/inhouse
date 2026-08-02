@@ -1,5 +1,5 @@
 import type { AgentEvent } from '@shared/events'
-import type { AgentView, Persona } from '@shared/models'
+import type { AgentPatch, AgentView, Persona } from '@shared/models'
 import { PersonaSchema } from '@shared/models'
 import { getDb } from './db'
 
@@ -15,6 +15,7 @@ interface AgentRow {
   room_slot: number
   created_at: number
   last_seen_at: number
+  accessory: string | null
 }
 
 function toView(row: AgentRow, activeSessions: number, model?: string): AgentView {
@@ -33,7 +34,8 @@ function toView(row: AgentRow, activeSessions: number, model?: string): AgentVie
     roomSlot: row.room_slot,
     mood: 0,
     activeSessions,
-    persona
+    persona,
+    accessory: row.accessory ?? undefined
   }
 }
 
@@ -77,7 +79,8 @@ export class AgentRegistry {
       home_id: vacancy?.homeId ?? null,
       room_slot: vacancy?.slot ?? -1,
       created_at: e.ts,
-      last_seen_at: e.ts
+      last_seen_at: e.ts,
+      accessory: null
     }
     db.prepare(
       `INSERT INTO agents (id, project_dir, name, color, persona, home_id, room_slot, created_at, last_seen_at)
@@ -97,6 +100,30 @@ export class AgentRegistry {
   setPersona(agentId: string, persona: Persona): void {
     const db = getDb()
     db.prepare('UPDATE agents SET persona = ? WHERE id = ?').run(JSON.stringify(persona), agentId)
+  }
+
+  /** Patch name/color/persona/accessory; broadcasts the merged agent on success. */
+  update(agentId: string, patch: AgentPatch): void {
+    const db = getDb()
+    if (patch.name !== undefined) {
+      db.prepare('UPDATE agents SET name = ? WHERE id = ?').run(patch.name.slice(0, 24), agentId)
+    }
+    if (patch.color !== undefined) {
+      db.prepare('UPDATE agents SET color = ? WHERE id = ?').run(patch.color, agentId)
+    }
+    if (patch.persona !== undefined) {
+      db.prepare('UPDATE agents SET persona = ? WHERE id = ?').run(
+        JSON.stringify(patch.persona),
+        agentId
+      )
+    }
+    if (patch.accessory !== undefined) {
+      db.prepare('UPDATE agents SET accessory = ? WHERE id = ?').run(patch.accessory, agentId)
+    }
+    const row = db.prepare('SELECT * FROM agents WHERE id = ?').get(agentId) as
+      | AgentRow
+      | undefined
+    if (row) this.onUpsert(toView(row, 0))
   }
 
   get(agentId: string): AgentView | null {

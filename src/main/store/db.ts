@@ -90,6 +90,9 @@ const MIGRATIONS: string[] = [
   INSERT INTO homes (name, design, street_slot, created_at)
     VALUES ('The First House', 'home', 0, 0);
   UPDATE agents SET home_id = (SELECT id FROM homes LIMIT 1) WHERE room_slot >= 0;
+  `,
+  `
+  ALTER TABLE agents ADD COLUMN accessory TEXT;
   `
 ]
 

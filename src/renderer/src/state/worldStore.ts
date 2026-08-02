@@ -55,6 +55,13 @@ interface WorldState {
   /** True while the bundled demo-day sim script is running. */
   demoPlaying: boolean
   setDemoPlaying: (playing: boolean) => void
+  /** A just-connected agent id we haven't shown the "new resident" chip for yet. */
+  newResidentId: string | null
+  setNewResident: (id: string | null) => void
+  /** Which agent the Create-a-Resident modal is open for, if any. */
+  residentModalAgentId: string | null
+  openResidentModal: (agentId: string) => void
+  closeResidentModal: () => void
   upsertAgent: (agent: AgentView) => void
   patchAgent: (id: string, patch: Partial<AgentView>) => void
   setTraces: (traces: RoomTraces) => void
@@ -94,6 +101,11 @@ export const useWorldStore = create<WorldState>((set) => ({
   clearMess: (agentId) => set((s) => ({ mess: { ...s.mess, [agentId]: [] } })),
   demoPlaying: false,
   setDemoPlaying: (playing) => set({ demoPlaying: playing }),
+  newResidentId: null,
+  setNewResident: (id) => set({ newResidentId: id }),
+  residentModalAgentId: null,
+  openResidentModal: (agentId) => set({ residentModalAgentId: agentId, newResidentId: null }),
+  closeResidentModal: () => set({ residentModalAgentId: null }),
 
   upsertAgent: (agent) =>
     set((s) => {

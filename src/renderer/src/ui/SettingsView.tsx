@@ -22,6 +22,7 @@ export function SettingsView(): JSX.Element {
   const homes = useWorldStore((s) => s.homes)
   const agents = useWorldStore((s) => s.agents)
   const demoPlaying = useWorldStore((s) => s.demoPlaying)
+  const openResidentModal = useWorldStore((s) => s.openResidentModal)
   const [newHomeName, setNewHomeName] = useState('')
   const [newHomeDesign, setNewHomeDesign] = useState<'home' | 'office'>('home')
   const [settings, setSettings] = useState<Record<string, string>>({})
@@ -212,6 +213,9 @@ export function SettingsView(): JSX.Element {
                   </option>
                 ))}
               </select>
+              <button className="ih-btn" onClick={() => openResidentModal(a.id)}>
+                Customize
+              </button>
             </div>
           ))}
         </div>

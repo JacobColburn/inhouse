@@ -60,6 +60,7 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
   const keepsakes = useWorldStore((s) => s.keepsakes)
   const wallMode = useWorldStore((s) => s.wallMode)
   const setWallMode = useWorldStore((s) => s.setWallMode)
+  const openResidentModal = useWorldStore((s) => s.openResidentModal)
   const brainInfo = useBrainInfo()
   const [giftingFor, setGiftingFor] = useState<string | null>(null)
   const canGift = typeof window.termispoof?.giveGift === 'function'
@@ -142,11 +143,21 @@ export function Hud({ homeId }: { homeId: number }): JSX.Element {
                       setGiftingFor(giftingFor === a.id ? null : a.id)
                     }}
                     title="Give a gift"
-                    style={{ float: 'right', cursor: 'pointer', opacity: 0.8 }}
+                    style={{ float: 'right', cursor: 'pointer', opacity: 0.8, marginLeft: 6 }}
                   >
                     🎁
                   </span>
                 )}
+                <span
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    openResidentModal(a.id)
+                  }}
+                  title="Customize"
+                  style={{ float: 'right', cursor: 'pointer', opacity: 0.8 }}
+                >
+                  ✎
+                </span>
               </div>
               {giftingFor === a.id && (
                 <div
